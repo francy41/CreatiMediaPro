@@ -31,7 +31,7 @@
     const st = document.createElement("style"); st.textContent = `.btn:not(.ghost){color:${(lum(brand.c1) + lum(brand.c2)) / 2 > 0.6 ? "#111" : "#fff"}}`; document.head.appendChild(st);
     document.title = brand.name; C.BRAND = brand.name;
   }
-  const logoHtml = () => brand ? `<a class="logo brandlogo" href="#/">${brand.logo ? `<img class="blogo" src="${esc(brand.logo)}" alt="">` : ""}<span class="bname">${esc(brand.name)}</span></a>` : `<a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a>`;
+  const logoHtml = () => brand ? `<a class="logo brandlogo" href="#/">${brand.logo ? `<img class="blogo" src="${esc(brand.logo)}" alt="">` : ""}<span class="bname">${esc(brand.name)}</span></a>` : `<a class="logo" href="#/"><img class="lmark" src="assets/favicon.svg" alt="">Creati<b>Media</b><i>Pro</i></a>`;
   function claimBrand() { if (brand && S.cloud && S.claimReseller) setTimeout(() => { const u = S.user(); if (u && !S.isStaff(u)) S.claimReseller(brand.slug); }, 900); }
 
   /* Afiliados: guarda ?ref=CODIGO 30 días y lo reclama cuando el cliente tiene cuenta */

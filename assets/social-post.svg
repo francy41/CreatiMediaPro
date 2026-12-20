@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080" role="img" aria-label="CreatiMediaPro"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1259"/><stop offset="1" stop-color="#0a0518"/></linearGradient>
+<linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2e93"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ffb627"/></linearGradient>
+<linearGradient id="vi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7c4dff"/><stop offset="1" stop-color="#c4a8ff"/></linearGradient>
+<radialGradient id="gl" cx=".3" cy=".25" r=".9"><stop offset="0" stop-color="#ff2e93" stop-opacity=".55"/><stop offset="1" stop-color="#ff2e93" stop-opacity="0"/></radialGradient>
+<filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs><rect width="1080" height="1080" fill="#09041a"/>
+<circle cx="180" cy="140" r="420" fill="#ff2e93" opacity=".22" filter="url(#blur)"/><circle cx="960" cy="960" r="460" fill="#7c4dff" opacity=".35" filter="url(#blur)"/>
+<g stroke="#fff" stroke-opacity=".05"><path d="M72 0V1080M0 72H1080"/><path d="M144 0V1080M0 144H1080"/><path d="M216 0V1080M0 216H1080"/><path d="M288 0V1080M0 288H1080"/><path d="M360 0V1080M0 360H1080"/><path d="M432 0V1080M0 432H1080"/><path d="M504 0V1080M0 504H1080"/><path d="M576 0V1080M0 576H1080"/><path d="M648 0V1080M0 648H1080"/><path d="M720 0V1080M0 720H1080"/><path d="M792 0V1080M0 792H1080"/><path d="M864 0V1080M0 864H1080"/><path d="M936 0V1080M0 936H1080"/><path d="M1008 0V1080M0 1008H1080"/></g>
+<g transform="translate(300 70) scale(2.4)"><rect width="200" height="200" rx="46" fill="url(#bg)"/><rect width="200" height="200" rx="46" fill="url(#gl)"/><rect x="1.5" y="1.5" width="197" height="197" rx="44.5" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="3"/>
+<path d="M142.9 64 A56 56 0 1 0 142.9 136" fill="none" stroke="url(#gr)" stroke-width="20" stroke-linecap="round" filter="url(#blur)" opacity=".55"/>
+<path d="M142.9 64 A56 56 0 1 0 142.9 136" fill="none" stroke="url(#gr)" stroke-width="18" stroke-linecap="round"/>
+<rect x="54" y="84" width="9" height="32" rx="4.5" fill="url(#vi)"/><rect x="67" y="70" width="9" height="60" rx="4.5" fill="url(#vi)"/><rect x="80" y="90" width="9" height="20" rx="4.5" fill="url(#vi)"/>
+<path d="M99 76 L99 124 L141 100 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M162 30 C164 40 168 44 178 46 C168 48 164 52 162 62 C160 52 156 48 146 46 C156 44 160 40 162 30 Z" fill="#ffb627"/>
+</g>
+<text x="540" y="690" text-anchor="middle" font-family="Inter,'Segoe UI',Arial,Helvetica,sans-serif" font-weight="900" font-size="64" fill="#fff" letter-spacing="-2">¿Y si tu marca</text>
+<text x="540" y="770" text-anchor="middle" font-family="Inter,'Segoe UI',Arial,Helvetica,sans-serif" font-weight="900" font-size="64" letter-spacing="-2" fill="url(#gr)">vendiera sola?</text>
+<text x="540" y="880" font-family="Inter,'Segoe UI',Arial,Helvetica,sans-serif" font-weight="900" font-size="74" letter-spacing="-2.2" text-anchor="middle"><tspan fill="#ffffff">Creati</tspan><tspan fill="url(#gr)">Media</tspan><tspan fill="#8b6bff">Pro</tspan></text>
+<text x="540" y="930" text-anchor="middle" font-family="Inter,'Segoe UI',Arial,Helvetica,sans-serif" font-weight="700" font-size="24" letter-spacing="6" fill="#b9a9e6">DISEÑO · VIDEO · MÚSICA · WEB · TIENDAS</text>
+<rect x="330" y="970" width="420" height="64" rx="32" fill="url(#gr)"/><text x="540" y="1012" text-anchor="middle" font-family="Inter,'Segoe UI',Arial,Helvetica,sans-serif" font-weight="900" font-size="26" fill="#1a0612">Reserva tu videollamada gratis</text></svg>

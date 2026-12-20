@@ -36,7 +36,7 @@
   const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["agenda", "📅", "Agenda"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas"], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["revendedores", "🏷️", "Marca blanca", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
-    return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
+    return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin"><img class="lmark" src="assets/favicon.svg" alt="">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
       <div class="nav-cta"><button class="btn sm ghost pal-btn" data-action="a-palette" title="Buscador rápido (Ctrl+K)">🔍 <span>Buscar</span> <kbd>Ctrl K</kbd></button><button class="icon-btn" data-action="theme" aria-label="Cambiar tema" title="Cambiar tema">${themeIcon()}</button>
       <a class="btn sm ghost" href="#/">Ver web</a><button class="btn sm ghost" data-action="logout">Salir</button></div></div></header>`;
   }

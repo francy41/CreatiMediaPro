@@ -97,6 +97,28 @@ El cliente solicita su tienda desde Panel → Marca blanca (nombre y dirección 
 
 Servicio de suscripción (9 / 19 / 39 USD al mes de ejemplo). Con el plan pagado, el cliente programa sus publicaciones en un calendario en Panel → Planificador; el límite mensual (30 / 120 / 500) lo aplica la base de datos. **Organiza y recuerda; no publica automáticamente** en las redes (eso requeriría conectar cada red con su API).
 
+## Equipo, permisos e invitaciones
+
+Roles: **superadmin**, **administrador** y **trabajador**. El superadmin elige, persona por persona, qué puede ver (pedidos, chat con clientes, chat del equipo, clientes, estadísticas, importes de pago, agenda) y qué servicios. Pedidos y mensajes se filtran en la base de datos (RLS); estadísticas, importes y clientes se ocultan en la interfaz. Las pestañas Contenido, Difusiones, Afiliados, Marca blanca, GoHighLevel y Ajustes son solo del superadmin.
+
+La invitación se envía por correo con la Edge Function `invite-staff` (solo superadmin): la persona abre el enlace, queda verificado su email y crea su contraseña. Si el correo no sale, hay un código de respaldo. **Requisito:** en Supabase → Authentication → URL Configuration, pon la *Site URL* de la web y añade la URL a *Redirect URLs*.
+
+## Entregas con validación del cliente
+
+Desde Chat con clientes → «Entregar un trabajo», el equipo sube los archivos terminados. El pedido queda *pendiente de verificación*; el cliente lo **aprueba** o **pide cambios** (con comentario) desde su panel. Los estados se ven en el chat y en el pedido. Si el cliente no responde en 7 días, una tarea diaria (`pg_cron`) lo da por aprobado.
+
+## Agenda de videollamadas
+
+Cada miembro con permiso «agenda» define sus horarios semanales. Los clientes reservan huecos de 20 minutos desde la portada o su panel; cada reserva crea una sala de Jitsi (o usa la sala fija del miembro) y un enlace para añadirla a Google Calendar. Una sincronización real con Google Calendar (leer ocupación) requeriría credenciales OAuth propias.
+
+## Legal
+
+Páginas en `#/legal/...` (términos, privacidad, cookies, reembolsos, uso aceptable, afiliados y marca blanca), aceptación obligatoria al registrarse y al comprar (se guarda versión y fecha), y aviso de cookies. Rellena `LEGAL` en `js/config.js` (titular, ID fiscal, dirección, email, país). **Son plantillas: haz que las revise un abogado de tu país.**
+
+## Logo y recursos de marca
+
+En `assets/`: logo (SVG/PNG), versión horizontal clara y oscura, favicon, imagen para compartir (`og-image`), banner y post cuadrado para redes.
+
 ## Pendiente
 
 - Definir precios reales de servicios y packs (`js/data.js`).
