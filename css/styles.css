@@ -745,3 +745,18 @@ h1,h2,h3,.ph h2,.s h2,.shop-h{color:var(--head)}
 }
 .fgrid .logo b{display:inline;margin:0}.fgrid .logo{white-space:nowrap}
 @media(max-width:700px){.fgrid .logo{font-size:1rem}.fgrid p{font-size:.8rem;margin-top:6px}.fgrid{gap:14px;margin-bottom:18px}.fgrid a{padding:2px 0;font-size:.84rem}}
+@media(max-width:700px){
+ .psample{padding:10px 12px;margin-bottom:10px}.psample .sm-media img,.psample .sm-media video{max-height:140px;width:100%;object-fit:cover;border-radius:12px}
+ .psample .eyebrow{margin-bottom:2px}.psample .note{font-size:.8rem}
+}
+@media(max-width:700px){
+ .panel:not(.adm) .side{grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
+ .panel:not(.adm) .side .who{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;padding:2px 6px}.panel:not(.adm) .side .who span{font-size:.72rem;overflow:hidden;text-overflow:ellipsis}
+ .panel:not(.adm) .side a{position:relative;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:8px 2px;font-size:.68rem;line-height:1.15;border:1px solid var(--line);min-height:58px}
+ .panel:not(.adm) .side a .ni{font-size:1.25rem;line-height:1}.panel:not(.adm) .side a .cnt{position:absolute;top:3px;right:3px;margin:0;min-width:16px;height:16px;font-size:.6rem}
+}
+@media(max-width:700px){
+ .stats{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+ .stats>*{padding:10px 12px!important;min-height:0!important}.stats b,.stats .n{font-size:1.5rem!important;margin:0!important}.stats span,.stats small{font-size:.72rem!important}
+ .panel main h2{font-size:1.4rem}
+}

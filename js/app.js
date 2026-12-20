@@ -511,7 +511,7 @@
     }
     return `<div class="wrap panel">
       <aside class="side"><div class="who"><b>${esc(user.name)}</b><span>${esc(user.email)}</span></div>
-        ${tabs.filter((t) => !(brand && (t[0] === "afiliados" || t[0] === "marca"))).map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}${k === "novedades" && bUnread ? `<span class="cnt">${bUnread}</span>` : ""}</a>`).join("")}</aside>
+        ${tabs.filter((t) => !(brand && (t[0] === "afiliados" || t[0] === "marca"))).map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}"><i class="ni">${ic}</i><span class="nl">${l}</span>${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}${k === "novedades" && bUnread ? `<span class="cnt">${bUnread}</span>` : ""}</a>`).join("")}</aside>
       <main>${body}</main></div>`;
   }
 
