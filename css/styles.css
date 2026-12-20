@@ -730,3 +730,18 @@ h1,h2,h3,.ph h2,.s h2,.shop-h{color:var(--head)}
  .step p{display:none}.step{padding:12px 8px;text-align:center}
  #contacto{padding-top:10px!important}#reservar{padding-top:10px!important}.sub:empty{display:none}
 }
+/* contraste en modo claro: logo del pie y etiquetas */
+[data-theme="light"] footer .logo,[data-theme="light"] .foot .logo{color:#3a14b8}
+[data-theme="light"] footer .logo b,[data-theme="light"] .foot .logo b{color:#e08a00}
+[data-theme="light"] footer .logo b+b,[data-theme="light"] .foot .logo b+b{color:#d6246f}
+[data-theme="light"] .eyebrow{color:#c01f66}
+@media(max-width:700px){
+ #contacto .f{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px}
+ #contacto .f label{font-size:.78rem;margin:0}#contacto .f input,#contacto .f select,#contacto .f textarea{padding:9px 10px;font-size:.9rem}
+ #contacto .f label:nth-of-type(5),#contacto .f .chk,#contacto .f .btn,#contacto .f .msg,#contacto .f .hp{grid-column:1/-1}
+ #contacto .f textarea{min-height:56px}
+ .pack .pk-list,.pack ul{font-size:.82rem}.pack .price{font-size:2rem}
+ footer{padding:22px 0 90px}footer .cols{grid-template-columns:1fr 1fr;gap:14px}
+}
+.fgrid .logo b{display:inline;margin:0}.fgrid .logo{white-space:nowrap}
+@media(max-width:700px){.fgrid .logo{font-size:1rem}.fgrid p{font-size:.8rem;margin-top:6px}.fgrid{gap:14px;margin-bottom:18px}.fgrid a{padding:2px 0;font-size:.84rem}}

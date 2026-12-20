@@ -131,3 +131,10 @@ En `assets/`: logo (SVG/PNG), versión horizontal clara y oscura, favicon, image
 ## Muestras de servicios
 
 Cada servicio tiene una muestra (botón «Muestra» en el catálogo y bloque en la página del producto): imagen creada con una marca ficticia y, en los servicios de audio, pistas para escuchar. Los flyers y el video son animados. Se regeneran con `python tools/make_samples.py` (imágenes), `python tools/make_audio.py` (música sintetizada) y `python tools/make_cuna.py voz.wav salida.wav` (voz + música con la música bajando cuando habla el locutor). El audio es de demostración generado por ordenador; el servicio real se produce a medida. En móvil el catálogo se muestra en 2 columnas.
+
+### Editar las muestras (superadmin)
+En **Back office → Contenido y catálogo → 🎧 Muestras de los servicios** cada servicio tiene su formulario: título, nota, imagen (subir o enlace), audios (subir MP3/WAV/M4A o enlace, renombrar, quitar) y texto de locución de ejemplo. «Restaurar original» vuelve a la muestra incluida. Se guarda en `site_content` (clave `samples`) y se mezcla sobre `samples` de `js/data.js` en `applyContent`. El bucket público `portfolio` admite audio.
+
+## Tema claro / oscuro
+La web arranca en **claro**; el botón de la luna de la barra superior cambia a oscuro. La preferencia se guarda en `localStorage` con la clave `cmp.theme.v2`. La barra superior es siempre violeta de marca.
+
