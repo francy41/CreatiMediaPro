@@ -1,6 +1,7 @@
 (function () {
   const C = window.CMP_CONFIG, D = window.CMP_DATA, S = window.CMP_STORE;
   const $app = document.getElementById("app"), $modal = document.getElementById("modal");
+  const skip = document.querySelector(".skip"); if (skip) skip.addEventListener("click", (e) => { e.preventDefault(); $app.focus(); });
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = (n) => C.CURRENCY + Number(n).toLocaleString("es");
   const fdate = (t) => new Date(t).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
@@ -160,40 +161,40 @@
       ["¿Los archivos son míos?", "Te entregamos los archivos finales para tu uso. Las condiciones de uso comercial de cada trabajo se confirman en el presupuesto."]
     ];
     return `
-    <section class="banner"><div class="wrap banner-in">
-      <div>
-        <span class="pill">Estudio digital creativo</span>
-        <h1>Haz que tu marca <span class="grad">se vea, se oiga y venda.</span></h1>
-        <p class="lead">Diseño, video, música y web para tu negocio. Desde 24 h, sin permanencia.</p>
-        <div class="qtiles">${[["logo", "🎨", "Logos"], ["flyer", "✨", "Flyers"], ["video", "🎬", "Video"], ["musica", "🎵", "Música"], ["web", "🌐", "Webs"], ["tienda", "🛒", "Tiendas"]].map(([id, e, t]) => `<a class="qt" href="#/producto/${id}"><span>${e}</span><b>${t}</b></a>`).join("")}</div>
+    <section class="hx"><div class="wrap hx-in">
+      <div class="hx-copy">
+        <span class="pill live"><i></i> Plataforma de servicios digitales</span>
+        <h1>Marketing, diseño y web <span class="grad">con panel de resultados.</span></h1>
+        <p class="lead">Campañas, contenido y tiendas para tu negocio. Pide, sigue y mide todo desde tu panel.</p>
         <div class="cta"><a class="btn lg" href="#/servicios">Ver servicios</a><a class="btn ghost lg" href="#/packs">Packs ${money(minPack)}/mes</a></div>
+        <div class="hx-kpis">
+          <div><small>Servicios</small><b>${D.services.length}</b><i class="up">▲ ${D.services.length - 19} nuevos</i></div>
+          <div><small>Desde</small><b>${money(Math.min(...D.services.map((x) => x.price)))}</b><i class="up">sin permanencia</i></div>
+          <div><small>Entrega</small><b>24 h</b><i class="up">en flyers</i></div>
+          <div><small>Soporte</small><b>Chat</b><i class="up">en tu panel</i></div>
+        </div>
       </div>
-      <div class="stage" aria-hidden="true">
-        <div class="disc"></div>
-        <div class="phone"><div class="screen">
-          <div class="scr-top"><span>LIVE SET</span><b>● REC</b></div>
-          <div class="scr-title"><small>NUEVA OFERTA</small>TU MARCA<br>AQUÍ</div>
-          <div class="art-eq">${bars(14)}</div>
-          <div class="scr-foot"><span>RESERVAR</span><em style="font-style:normal">♪ 00:30</em></div>
-        </div></div>
-        <div class="chip c1">🎵 Jingle listo <b>✓</b></div>
-        <div class="chip c2">✨ Flyer animado · 24 h</div>
-        <div class="chip c3">🌐 Tu web online</div>
+      <div class="hx-term" aria-hidden="true">
+        <div class="tm-head"><span><i></i><i></i><i></i></span><b>campaña · ejemplo ilustrativo</b><em>DEMO</em></div>
+        <div class="tm-main"><div><small>ALCANCE MENSUAL</small><strong>128.4K</strong></div><span class="chg up">▲ 34,2%</span></div>
+        <svg class="tm-chart" viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="hxa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7ab5" stop-opacity=".5"/><stop offset="1" stop-color="#ff7ab5" stop-opacity="0"/></linearGradient><linearGradient id="hxl" x1="0" x2="1"><stop offset="0" stop-color="#ffc21a"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs>
+          ${[0, 1, 2, 3].map((g) => `<line x1="0" x2="400" y1="${g * 40 + 10}" y2="${g * 40 + 10}" stroke="currentColor" opacity=".12"/>`).join("")}
+          <path d="M0 130 L33 118 L66 124 L100 96 L133 104 L166 80 L200 86 L233 58 L266 66 L300 40 L333 46 L366 22 L400 14 L400 150 L0 150Z" fill="url(#hxa)"/>
+          <path class="tm-line" d="M0 130 L33 118 L66 124 L100 96 L133 104 L166 80 L200 86 L233 58 L266 66 L300 40 L333 46 L366 22 L400 14" fill="none" stroke="url(#hxl)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+          <circle class="tm-dot" cx="400" cy="14" r="6" fill="#fff" stroke="#ff3d8b" stroke-width="3"/></svg>
+        <div class="tm-rows">${[["Meta", 82, "#6a3cf0"], ["TikTok", 64, "#ff3d8b"], ["Google", 47, "#ffc21a"]].map(([n, v, c]) => `<div><span>${n}</span><u><s style="width:${v}%;background:${c}"></s></u><b>${v}%</b></div>`).join("")}</div>
+        <div class="tm-foot"><span>Clics <b>4.2K</b></span><span>Coste/clic <b>0,31€</b></span><span>Reservas <b>312</b></span></div>
+        <div class="tm-note">Cifras inventadas para mostrar cómo ves tus resultados. No son una promesa.</div>
       </div>
     </div></section>
 
-    <div class="strip">
-      <div><b class="grad">${D.services.length}</b><span>servicios creativos</span></div>
-      <div><b class="grad">24 h</b><span>entregas desde</span></div>
-      <div><b class="grad">${money(minPack)}</b><span>packs desde, al mes</span></div>
-      <div><b class="grad">0</b><span>permanencia</span></div>
-    </div>
+    <div class="tkr" aria-label="Servicios y precios"><div class="track">${[0, 1].map(() => D.services.map((s) => `<a href="#/producto/${s.id}"><b>${esc(s.title)}</b> <em>desde ${money(s.price)}</em> <i class="up">▲ ${esc(s.delivery)}</i></a>`).join("")).join("")}</div></div>
 
     <section class="s" id="servicios"><div class="wrap">
       <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
       <p class="sub">Cada servicio, como un flyer: elige, pide y recíbelo en tu panel.</p>
       <div class="catf" role="tablist" aria-label="Categorías">${["Todos"].concat([...new Set(D.services.map((x) => x.cat))]).map((c, i) => `<button type="button" class="chip-f ${i ? "" : "on"}" data-action="cat" data-cat="${esc(c)}">${esc(c)} <b>${c === "Todos" ? D.services.length : D.services.filter((x) => x.cat === c).length}</b></button>`).join("")}</div>
-      <div class="posters collapsed" id="homeposters">${D.services.map((s, i) => poster(s, false, i >= 8)).join("")}</div>
+      <div class="mtable collapsed" id="homeposters"><div class="mh"><span>Servicio</span><span>Categoría</span><span>Entrega</span><span>Desde</span><span></span></div>${D.services.map((s, i) => `<div class="mkrow ${i >= 10 ? "extra" : ""}" data-cat="${esc(s.cat)}"><a class="mn" href="#/producto/${s.id}"><i style="background:linear-gradient(135deg,${s.c1},${s.c2})">${s.n}</i><span><b>${esc(s.title)}</b><small>${esc(s.tagline)}</small></span></a><span class="mc"><em>${esc(s.cat)}</em></span><span class="md">${esc(s.delivery)}</span><span class="mp"><b>${money(s.price)}</b>${((s.tiers || []).find((t) => t.price === s.price) || {}).per === "mes" ? "<small>/mes</small>" : ""}</span><span class="ma">${D.samples && D.samples[s.id] ? `<button type="button" class="btn sm white" data-action="sample" data-id="${s.id}" aria-label="Ver muestra">▶</button>` : ""}<a class="btn sm" href="#/producto/${s.id}">Ver</a></span></div>`).join("")}</div>
       <div class="morebar"><button type="button" class="btn white" data-action="more-svc">Ver los ${D.services.length} servicios ↓</button></div>
     </div></section>
     <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
@@ -833,6 +834,7 @@
     }
     if (brand && a !== "admin" && a !== "equipo") html = html.replace(/CreatiMediaPro/g, esc(brand.name));
     $app.innerHTML = html;
+    if (!$app.querySelector("h1")) { const h = $app.querySelector("main h2, .wrap h2, h2"); if (h) h.setAttribute("aria-level", "1"); }
     if (!keep) window.scrollTo(0, 0);
     if (ANCHORS.includes(a)) { const el = document.getElementById(a); if (el) el.scrollIntoView(); }
     observe(); bkInit(); cookieBar();
@@ -865,7 +867,7 @@
     else if (act === "pl-copy") { const p = S.posts().find((x) => x.id === t.dataset.id); if (p && navigator.clipboard) navigator.clipboard.writeText(p.caption + (p.media ? "\n" + p.media : "")).then(() => toast("Texto copiado ✅")); }
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "more-svc") { const hp = document.getElementById("homeposters"); hp && hp.classList.remove("collapsed"); t.parentElement.remove(); }
-    else if (act === "cat") { const hp0 = document.getElementById("homeposters"); if (hp0) { hp0.classList.remove("collapsed"); const mb = document.querySelector(".morebar"); mb && mb.remove(); } const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
+    else if (act === "cat") { const hp0 = document.getElementById("homeposters"); if (hp0) { hp0.classList.remove("collapsed"); const mb = document.querySelector(".morebar"); mb && mb.remove(); } const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster, .mtable .mkrow").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
     else if (act === "sample") openSample(t.dataset.id);
     else if (act === "tts") { try { const sm = D.samples[t.dataset.id]; const u = new SpeechSynthesisUtterance(sm.tts); u.lang = "es-ES"; u.rate = 1.02; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { toast("Tu navegador no admite voz de demostración"); } }

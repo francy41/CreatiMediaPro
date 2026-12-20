@@ -90,6 +90,8 @@
 <p>Si no entregamos lo contratado o lo entregado no corresponde sustancialmente a lo acordado y no podemos corregirlo en un plazo razonable, te reembolsamos lo pagado por ese servicio.</p>
 <h2>Servicios digitales a medida</h2>
 <p>Una vez entregado y aprobado el trabajo —o completamente prestado el servicio con tu consentimiento expreso—, no hay reembolso por simple cambio de opinión. Esto no afecta a los derechos que la ley te reconozca como consumidor.</p>
+<h2>Servicios de publicidad y marketing (Meta, TikTok, Google, YouTube, email, influencers)</h2>
+<p><b>La inversión en anuncios se paga aparte</b>, directamente a cada plataforma, desde tu propia cuenta publicitaria; nuestro precio es solo por la creación, gestión y optimización de las campañas. <b>No garantizamos resultados concretos</b> (alcance, clics, ventas o posiciones): dependen de tu sector, tu oferta, tu presupuesto y de las decisiones de cada plataforma. Las cifras que mostramos en las muestras son ilustrativas. Las cuentas publicitarias y sus datos son tuyos. Cumplimos las políticas de cada plataforma y la normativa de publicidad y protección de datos; no compramos seguidores, reseñas ni interacciones falsas. Los envíos de email y WhatsApp solo se hacen a contactos que han dado su consentimiento.</p>
 <h2>Suscripciones (packs, planificador, gestión de redes, audiencia)</h2>
 <p>Puedes cancelar cuando quieras; la cancelación surte efecto al final del periodo ya pagado. Avísanos antes de la siguiente renovación. No se reembolsan periodos ya iniciados salvo incumplimiento por nuestra parte.</p>
 <h2>Presupuesto de anuncios</h2>

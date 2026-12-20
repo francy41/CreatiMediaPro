@@ -138,3 +138,10 @@ En **Back office → Contenido y catálogo → 🎧 Muestras de los servicios** 
 ## Tema claro / oscuro
 La web arranca en **claro**; el botón de la luna de la barra superior cambia a oscuro. La preferencia se guarda en `localStorage` con la clave `cmp.theme.v2`. La barra superior es siempre violeta de marca.
 
+
+## Seguridad
+- **Cabeceras HTTP** (`vercel.json`): CSP estricta (solo tu dominio, Supabase y el widget de GoHighLevel), HSTS, `nosniff`, sin iframes ajenos, política de permisos y de referrer. Si añades otro servicio externo (analítica, pasarela de pago…), hay que permitirlo ahí.
+- **Base de datos**: RLS activado en todas las tablas; los clientes solo pueden cambiar `name`, `phone` y `company` de su perfil; los roles y permisos solo los cambia el superadmin. El almacenamiento de archivos de clientes es privado.
+- **XSS**: todo texto de usuario se escapa al pintarlo; comprobado con cargas maliciosas en nombre, teléfono, brief y formulario de contacto.
+- **Pendiente para la pasarela de pago**: el precio de cada pedido debe calcularse en el servidor (hoy lo envía el navegador y el equipo comprueba el importe antes de marcar «pagado»). Ver migración `security_hardening_orders_and_grants` (límites de precio y de longitud de textos).
+- Activar en Supabase → Authentication la protección contra contraseñas filtradas.
