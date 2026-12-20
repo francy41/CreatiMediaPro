@@ -24,7 +24,7 @@
 
   const PAYL = { pendiente: "Sin elegir todavía", transferencia: "Transferencia", consultar: "Quiere que le indiquemos cómo pagar", pasarela: "Compra directa (pasarela pendiente)" };
   const tierRow = (t) => `<div class="tier-row" data-tid="${esc(t.id || "")}"><div class="tr-top"><input class="t-title" placeholder="Nombre (ej. 4 flyers al mes)" value="${esc(t.title || "")}"><input class="t-price" type="number" min="0" step="1" placeholder="Precio" value="${t.price == null ? "" : esc(t.price)}"><select class="t-per"><option value="único" ${t.per !== "mes" ? "selected" : ""}>Pago único</option><option value="mes" ${t.per === "mes" ? "selected" : ""}>Cada mes</option></select><label class="t-hot"><input type="checkbox" class="t-hotc" ${t.hot ? "checked" : ""}> Destacada</label><button type="button" class="btn sm ghost" data-action="a-rmtier">Quitar</button></div><input class="t-desc" placeholder="Descripción corta" value="${esc(t.desc || "")}"><textarea class="t-inc" rows="3" placeholder="Qué incluye (uno por línea)">${esc((t.includes || []).join("\n"))}</textarea></div>`;
-  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
+  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["revendedores", "🏷️", "Marca blanca", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
     return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
@@ -275,6 +275,17 @@
   }
 
 
+  /* ---------- Revendedores (marca blanca) ---------- */
+  function vRevendedores() {
+    const R = S.allResellers(), base = location.origin + location.pathname;
+    const st = { pending: ["recibido", "Pendiente"], approved: ["listo", "Aprobada"], rejected: ["produccion", "Rechazada"] };
+    return `<div class="ph"><div><h2>Revendedores · marca blanca</h2><p>Clientes que venden tus servicios con su propia marca y dominio. Cobran un margen de cada pedido pagado de sus clientes.</p></div></div>
+      ${S.cloud ? "" : '<div class="card"><p>La marca blanca funciona con el servidor real (Supabase).</p></div>'}
+      <div class="stats"><div class="stat"><b>${R.length}</b><span>Solicitudes</span></div><div class="stat"><b>${R.filter((r) => r.status === "pending").length}</b><span>Por revisar</span></div><div class="stat"><b>${R.filter((r) => r.status === "approved" && r.active).length}</b><span>Tiendas activas</span></div><div class="stat"><b>${R.reduce((t, r) => t + r.customers, 0)}</b><span>Clientes de revendedores</span></div></div>
+      <div class="list">${R.length ? R.map((r) => `<div class="file"><span class="ic">🏷️</span><div><b>${esc(r.brand)}</b> <span class="badge ${st[r.status][0]}">${st[r.status][1]}${r.status === "approved" && !r.active ? " · en pausa" : ""}</span><br><small>${esc(r.name)} · ${esc(r.email)}</small><br><small>Tienda: <code>${esc(base)}?r=${esc(r.slug)}</code> · ${r.customers} clientes · margen ${r.margin}%</small>${r.domain ? `<br><small>🌐 Dominio: <code>${esc(r.domain)}</code> — añádelo en Vercel (Settings → Domains) o pídeselo a Claude</small>` : ""}</div>
+        <div class="row">${r.status !== "approved" ? `<button class="btn sm" data-action="a-resset" data-id="${esc(r.id)}" data-v="approved">Aprobar</button>` : ""}${r.status === "pending" ? `<button class="btn sm ghost" data-action="a-resset" data-id="${esc(r.id)}" data-v="rejected">Rechazar</button>` : ""}${r.status === "approved" ? `<button class="btn sm ghost" data-action="a-resset" data-id="${esc(r.id)}" data-v="${r.active ? "pause" : "resume"}">${r.active ? "Pausar" : "Reactivar"}</button><button class="btn sm ghost" data-action="a-resmargin" data-id="${esc(r.id)}" data-m="${r.margin}">Margen</button>` : ""}</div></div>`).join("") : '<div class="card"><p class="muted">Aún no hay solicitudes. Los clientes la envían desde su panel → Marca blanca.</p></div>'}</div>`;
+  }
+
   /* ---------- Afiliados ---------- */
   function vAfiliados() {
     const cfg = S.affiliateCfg(), A = S.allAffiliates(), C2 = S.allCommissions();
@@ -388,8 +399,8 @@
   function render(tab, sub, user) {
     init();
     const owner = user.role === "owner";
-    if (["equipo", "estadisticas", "contenido", "difusiones", "afiliados", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
-    const views = { afiliados: () => vAfiliados(), difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
+    if (["equipo", "estadisticas", "contenido", "difusiones", "afiliados", "revendedores", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
+    const views = { revendedores: () => vRevendedores(), afiliados: () => vAfiliados(), difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
     return shell(tab, (views[tab] || views.resumen)(), user);
   }
   function setupView() {
@@ -439,6 +450,8 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "clientes-creatimediapro.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Exportado ✅");
     }
     else if (act === "a-palette") openPalette();
+    else if (act === "a-resset") { const v = el.dataset.v; S.setReseller(id, v === "pause" ? { active: false } : v === "resume" ? { active: true } : { status: v, active: true }); toast("Actualizado ✅"); route(true); }
+    else if (act === "a-resmargin") { const v = prompt("Margen del revendedor en % (0–60):", el.dataset.m); if (v === null) return; const n = Number(v); if (isNaN(n) || n < 0 || n > 60) return toast("Número no válido (0–60)"); S.setReseller(id, { margin_pct: n }); route(true); }
     else if (act === "a-compay") { S.setCommission(id, "paid"); toast("Comisión marcada como pagada ✅"); route(true); }
     else if (act === "a-afftoggle") { S.setAffiliate(id, { active: el.dataset.on !== "1" }); route(true); }
     else if (act === "a-affrate") { const v = prompt("Comisión propia para este afiliado (0–50). Déjalo vacío para usar la general:", el.dataset.rate || ""); if (v === null) return; const n = v.trim() === "" ? null : Math.min(50, Math.max(0, Number(v))); if (n !== null && isNaN(n)) return toast("Número no válido"); S.setAffiliate(id, { rate: n }); route(true); }

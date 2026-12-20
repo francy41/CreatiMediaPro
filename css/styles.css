@@ -559,3 +559,25 @@ code{background:var(--line);padding:1px 6px;border-radius:6px}
 .aff-hero .wrap.center{text-align:center}.aff-hero .lead{margin-inline:auto}
 .linkbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}.linkbox code{flex:1;min-width:0;word-break:break-all;padding:10px 12px;border-radius:12px}
 .tr2{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}.tr2 small{color:var(--mut);text-align:right}
+
+/* ===== Arte: servicios para cualquier negocio ===== */
+.art-qr{position:relative;display:grid;place-items:center;gap:8px}
+.art-qr .ph{width:104px;height:150px;border-radius:18px;border:3px solid rgba(255,255,255,.85);background:rgba(255,255,255,.18);padding:12px;display:grid;gap:8px;align-content:start;justify-items:center;animation:float 3.6s ease-in-out infinite}
+.art-qr .qr{display:grid;grid-template-columns:repeat(3,22px);gap:4px;margin-top:6px}.art-qr .qr i{height:22px;border-radius:4px;background:#fff;animation:pop2 2.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.2s)}
+.art-qr .ph u{display:block;width:70%;height:7px;border-radius:4px;background:rgba(255,255,255,.7)}
+.art-qr em{font-style:normal;font-weight:800;background:#fff;color:#0891b2;border-radius:99px;padding:3px 12px;font-size:.75rem;animation:wob 3s ease-in-out infinite}
+.art-cat{position:relative;width:160px;height:150px}
+.art-cat .pg{position:absolute;width:104px;height:136px;border-radius:12px;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.22)}
+.art-cat .p3{left:46px;top:0;rotate:10deg;animation:float 4s -2s ease-in-out infinite}.art-cat .p2{left:24px;top:8px;rotate:4deg;animation:float 4s -1s ease-in-out infinite}
+.art-cat .p1{left:0;top:14px;background:rgba(255,255,255,.94);padding:12px;display:grid;gap:8px;align-content:start;animation:float 4s ease-in-out infinite}
+.art-cat .p1 i{display:block;height:46px;border-radius:8px;background:linear-gradient(135deg,#ffb627,#7c4dff)}.art-cat .p1 u{display:block;height:7px;border-radius:4px;background:#d8cdfa}
+.art-cat b{position:absolute;right:0;bottom:6px;width:42px;height:42px;border-radius:50%;background:#ff2e93;color:#fff;display:grid;place-items:center;font-size:1.2rem;animation:wob 3s ease-in-out infinite}
+.art-shop{position:relative;width:170px;height:150px;display:grid;place-items:center}
+.art-shop .bag{width:104px;height:116px;border-radius:14px 14px 20px 20px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:2.8rem;animation:float 3.4s ease-in-out infinite;box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.art-shop .d{position:absolute;font-style:normal;font-weight:900;background:#fff;color:#ff5a36;border-radius:99px;min-width:34px;height:34px;display:grid;place-items:center;font-size:.85rem;animation:float 3s ease-in-out infinite}
+.art-shop .d1{left:0;top:8px}.art-shop .d2{right:0;top:30px;animation-delay:-1s}.art-shop .d3{left:14px;bottom:0;animation-delay:-2s}
+
+/* ===== Marca blanca ===== */
+.brandlogo{display:inline-flex;align-items:center;gap:10px}.blogo{height:34px;width:auto;max-width:150px;object-fit:contain;border-radius:6px}
+.bname{font-weight:900;letter-spacing:-.5px;font-size:1.15rem;background:linear-gradient(120deg,var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+input[type=color]{height:44px;padding:4px;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card)}

@@ -12,6 +12,28 @@
   S.applyContent(D);
 
   /* ---------- integración GHL (webhook) ---------- */
+  /* Marca blanca: la tienda de un revendedor se detecta por dominio propio o por ?r=slug */
+  let brand = null;
+  const OWN_HOSTS = /(^localhost$|^127\.|creatimediapro\.com$|\.vercel\.app$)/;
+  async function resolveBrand() {
+    try {
+      const q = /[?&]r=([a-z0-9-]{3,30})/i.exec(location.search);
+      if (q) { sessionStorage.setItem("cmp.brand", q[1].toLowerCase()); history.replaceState(null, "", location.pathname + location.hash); }
+      const slug = sessionStorage.getItem("cmp.brand"), host = location.hostname.toLowerCase(), own = OWN_HOSTS.test(host);
+      if (!S.brandFor || (own && !slug)) return;
+      brand = await S.brandFor(own ? null : host, slug);
+      if (brand) applyBrand(); else sessionStorage.removeItem("cmp.brand");
+    } catch (e) {}
+  }
+  function applyBrand() {
+    const r = document.documentElement.style; [["--pink", brand.c1], ["--violet", brand.c1], ["--amber", brand.c2], ["--accent", brand.c1]].forEach(([k, v]) => r.setProperty(k, v));
+    const lum = (h) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+    const st = document.createElement("style"); st.textContent = `.btn:not(.ghost){color:${(lum(brand.c1) + lum(brand.c2)) / 2 > 0.6 ? "#111" : "#fff"}}`; document.head.appendChild(st);
+    document.title = brand.name; C.BRAND = brand.name;
+  }
+  const logoHtml = () => brand ? `<a class="logo brandlogo" href="#/">${brand.logo ? `<img class="blogo" src="${esc(brand.logo)}" alt="">` : ""}<span class="bname">${esc(brand.name)}</span></a>` : `<a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a>`;
+  function claimBrand() { if (brand && S.cloud && S.claimReseller) setTimeout(() => { const u = S.user(); if (u && !S.isStaff(u)) S.claimReseller(brand.slug); }, 900); }
+
   /* Afiliados: guarda ?ref=CODIGO 30 días y lo reclama cuando el cliente tiene cuenta */
   try { const m = /[?&]ref=([A-Za-z0-9]{4,16})/.exec(location.search); if (m) { localStorage.setItem("cmp.ref", JSON.stringify({ code: m[1].toUpperCase(), ts: Date.now() })); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
   function claimRef() {
@@ -77,7 +99,7 @@
 
   function nav(user) {
     return `<header class="nav"><div class="wrap in">
-      <a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a>
+      ${logoHtml()}
       <nav class="menu"><a href="#/servicios">Servicios</a><a href="#/packs">Packs</a><a href="#/proceso">Cómo funciona</a><a href="#/contacto">Contacto</a></nav>
       <div class="nav-cta">
         <button class="icon-btn" data-action="theme" aria-label="${theme() === "dark" ? "Activar modo claro" : "Activar modo oscuro"}" title="Cambiar tema">${themeIcon()}</button>
@@ -88,11 +110,11 @@
   }
   const footer = () => `<footer><div class="wrap">
     <div class="fgrid">
-      <div><a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a><p>Estudio creativo low cost para artistas, DJs, productoras y eventos.</p></div>
+      <div>${logoHtml()}<p>${brand ? "Servicios creativos y digitales para tu negocio." : "Estudio digital low cost para negocios, marcas, emprendedores, artistas y eventos."}</p></div>
       <div><b>Servicios</b>${D.services.slice(0, 5).map((x) => `<a href="#/servicios">${esc(x.title)}</a>`).join("")}</div>
-      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a><a href="#/afiliados">Afiliados</a><a href="#/contacto">Contacto</a></div>
+      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a>${brand ? "" : '<a href="#/afiliados">Afiliados</a><a href="#/revendedores">Marca blanca</a>'}<a href="#/contacto">Contacto</a></div>
     </div>
-    <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)} · creatimediapro.com · <a href="#/equipo">Acceso equipo</a></div></div></footer>`;
+    <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)}${brand ? "" : ' · creatimediapro.com · <a href="#/equipo">Acceso equipo</a>'}</div></div></footer>`;
 
   /* ---------- vistas públicas ---------- */
   const bars = (n) => Array.from({ length: n }, (_, i) => `<span style="--i:${i};height:${30 + ((i * 37) % 60)}%"></span>`).join("");
@@ -102,13 +124,28 @@
     const cta = isClient ? `<a class="btn lg" href="#/panel/afiliados">Ir a mi panel de afiliado</a>` : `<a class="btn lg" data-action="aff-go" href="#/registro">Crear cuenta y empezar</a><a class="btn ghost lg" href="#/login">Ya tengo cuenta</a>`;
     return `<section class="banner aff-hero"><div class="wrap narrow center"><span class="pill">Programa de afiliados</span>
       <h1>Recomienda y <span class="grad">gana ${rate}%</span> de cada venta</h1>
-      <p class="lead">Comparte tu enlace con artistas, DJs, locales y productoras. Cuando compren, te llevas una comisión. Sin coste, sin mínimos.</p>
+      <p class="lead">Comparte tu enlace con negocios, marcas, emprendedores y artistas. Cuando compren, te llevas una comisión. Sin coste, sin mínimos.</p>
       <div class="cta" style="justify-content:center">${cta}</div></div></section>
       <section class="s"><div class="wrap"><div class="eyebrow">Cómo funciona</div><h2>Tres pasos y a cobrar</h2>
       <div class="aud"><div class="card reveal"><div class="ic">1️⃣</div><h3>Activa tu enlace</h3><p>Crea tu cuenta y activa el programa desde tu panel. Tu enlace personal está listo al instante.</p></div>
         <div class="card reveal"><div class="ic">2️⃣</div><h3>Compártelo</h3><p>Por WhatsApp, redes o con tus clientes. Quien entre con tu enlace queda asociado a ti.</p></div>
         <div class="card reveal"><div class="ic">3️⃣</div><h3>Cobra tu comisión</h3><p>Ganas un ${rate}% de cada pedido pagado de tus referidos durante sus primeros 12 meses.</p></div></div>
       <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>La comisión se genera cuando el pedido del cliente referido está <b>pagado</b>.</li><li>No se puede usar tu propio enlace para tus compras.</li><li>Los pagos se hacen a la cuenta que indiques en tu panel.</li>${cfg.terms ? `<li>${esc(cfg.terms)}</li>` : ""}</ul></div></div></section>`;
+  }
+
+  function resellersPage(user) {
+    const isClient = user && !S.isStaff(user);
+    const cta = isClient ? `<a class="btn lg" href="#/panel/marca">Crear mi marca</a>` : `<a class="btn lg" data-action="aff-go" data-next="panel/marca" href="#/registro">Crear cuenta y empezar</a><a class="btn ghost lg" href="#/login">Ya tengo cuenta</a>`;
+    return `<section class="banner aff-hero"><div class="wrap narrow center"><span class="pill">Marca blanca</span>
+      <h1>Vende nuestros servicios con <span class="grad">tu propia marca</span></h1>
+      <p class="lead">Crea tu tienda con tu nombre, tu logo y tus colores, conéctala a tu dominio y vende diseño, video, música, webs y automatizaciones a tus clientes. Nosotros lo producimos y lo entregamos con tu marca.</p>
+      <div class="cta" style="justify-content:center">${cta}</div></div></section>
+      <section class="s"><div class="wrap"><div class="eyebrow">Cómo funciona</div><h2>Tu agencia, sin montar un equipo</h2>
+      <div class="aud"><div class="card reveal"><div class="ic">🏷️</div><h3>Tu marca</h3><p>Nombre, logo y colores propios. Tus clientes solo ven tu marca, no la nuestra.</p></div>
+        <div class="card reveal"><div class="ic">🌐</div><h3>Tu dominio</h3><p>Conecta tu dominio o un subdominio con un registro DNS. Te guiamos paso a paso.</p></div>
+        <div class="card reveal"><div class="ic">🛍️</div><h3>Todo el catálogo</h3><p>Más de 17 servicios listos para vender, con opciones y precios escalonados.</p></div>
+        <div class="card reveal"><div class="ic">💰</div><h3>Tu margen</h3><p>Ganas desde un 30% de cada pedido pagado de tus clientes, de forma permanente.</p></div></div>
+      <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>Tu solicitud se revisa antes de activar la tienda.</li><li>Tus clientes pagan el precio del catálogo; tú cobras tu margen cuando el pedido está <b>pagado</b>.</li><li>Nosotros producimos y entregamos; tú te ocupas de vender y atender a tus clientes.</li><li>El dominio propio se activa tras tu aprobación.</li></ul></div></div></section>`;
   }
 
   function home() {
@@ -123,9 +160,9 @@
     return `
     <section class="banner"><div class="wrap banner-in">
       <div>
-        <span class="pill">Estudio creativo para el mundo del entretenimiento</span>
-        <h1>Tu marca <span class="grad">suena, brilla y se mueve.</span></h1>
-        <p class="lead">Logos, flyers animados, música y spots a medida, webs y automatizaciones para artistas, DJs, productoras y eventos. Todo en un solo estudio y a precio low cost.</p>
+        <span class="pill">Estudio digital para negocios, marcas y creadores</span>
+        <h1>Haz que tu marca <span class="grad">se vea, se oiga y venda.</span></h1>
+        <p class="lead">Logos, flyers animados, video, música y spots, webs, tiendas online y automatizaciones para cualquier negocio o proyecto: restaurantes, tiendas, servicios, marcas, artistas y eventos. Todo en un solo estudio y a precio low cost.</p>
         <div class="cta"><a class="btn lg" href="#/servicios">Explorar servicios</a><a class="btn ghost lg" href="#/packs">Packs desde ${money(minPack)}/mes</a></div>
         <div class="trust"><span>Entregas desde 24 h</span><span>Sin permanencia</span><span>Sigue y descarga tus pedidos</span></div>
       </div>
@@ -133,9 +170,9 @@
         <div class="disc"></div>
         <div class="phone"><div class="screen">
           <div class="scr-top"><span>LIVE SET</span><b>● REC</b></div>
-          <div class="scr-title"><small>ESTE SÁBADO</small>TU EVENTO<br>AQUÍ</div>
+          <div class="scr-title"><small>NUEVA OFERTA</small>TU MARCA<br>AQUÍ</div>
           <div class="art-eq">${bars(14)}</div>
-          <div class="scr-foot"><span>ENTRADAS</span><em style="font-style:normal">♪ 00:30</em></div>
+          <div class="scr-foot"><span>RESERVAR</span><em style="font-style:normal">♪ 00:30</em></div>
         </div></div>
         <div class="chip c1">🎵 Jingle listo <b>✓</b></div>
         <div class="chip c2">✨ Flyer animado · 24 h</div>
@@ -159,19 +196,21 @@
     <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
 
     ${S.portfolio().length ? `<section class="s" id="trabajo"><div class="wrap">
-      <div class="eyebrow">Portafolio</div><h2>Nuestro trabajo</h2><p class="sub">Algunas piezas hechas para artistas, DJs y locales.</p>
+      <div class="eyebrow">Portafolio</div><h2>Nuestro trabajo</h2><p class="sub">Algunas piezas hechas para negocios, marcas y artistas.</p>
       <div class="work">${S.portfolio().map((p) => `<figure class="wk reveal">${p.type === "video" ? `<video src="${esc(p.src)}" muted loop playsinline controls preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy">`}<figcaption><b>${esc(p.title)}</b><span>${esc(p.tag)}</span></figcaption></figure>`).join("")}</div>
     </div></section>` : ""}
 
     <section class="s"><div class="wrap">
-      <div class="eyebrow">Para quién</div><h2>Creado para quienes viven del show</h2>
-      <p class="sub">Si tu trabajo es subirse a un escenario, a una cabina o a una pantalla, esto es para ti.</p>
+      <div class="eyebrow">Para quién</div><h2>Para cualquiera que quiera vender más</h2>
+      <p class="sub">Si tienes un negocio, una marca o un talento que mostrar, aquí tienes todo lo que necesitas para que te vean y te compren.</p>
       <div class="aud">
-        <div class="card reveal"><div class="ic">🎤</div><h3>Artistas</h3><p>Portadas, videoclips cortos y tu web oficial.</p></div>
-        <div class="card reveal"><div class="ic">🎧</div><h3>DJs</h3><p>Logo, flyers animados y jingles para tus sets.</p></div>
-        <div class="card reveal"><div class="ic">🎬</div><h3>Productoras</h3><p>Spots y piezas de motion para tus clientes.</p></div>
-        <div class="card reveal"><div class="ic">🎉</div><h3>Eventos y locales</h3><p>Flyers de cada fecha y entradas online.</p></div>
-        <div class="card reveal"><div class="ic">📻</div><h3>Radios y podcasts</h3><p>Cortinas, spots y una identidad con carácter.</p></div>
+        <div class="card reveal"><div class="ic">🏪</div><h3>Negocios locales</h3><p>Restaurantes, bares, tiendas y peluquerías: ofertas animadas, carta digital y tu web con reservas.</p></div>
+        <div class="card reveal"><div class="ic">🚀</div><h3>Emprendedores y marcas</h3><p>Logo, identidad, web y automatizaciones para vender online desde el primer día.</p></div>
+        <div class="card reveal"><div class="ic">💼</div><h3>Servicios y clínicas</h3><p>Gimnasios, academias y consultas: capta clientes y haz seguimiento automático.</p></div>
+        <div class="card reveal"><div class="ic">🛒</div><h3>Tiendas online</h3><p>Tienda, catálogo, banners y videos que convierten visitas en ventas.</p></div>
+        <div class="card reveal"><div class="ic">🎤</div><h3>Artistas y DJs</h3><p>Portadas, jingles, press kit y flyers para tus lanzamientos y sets.</p></div>
+        <div class="card reveal"><div class="ic">🎉</div><h3>Eventos y productoras</h3><p>Entradas online, spots y aftermovies para llenar cada fecha.</p></div>
+        <div class="card reveal"><div class="ic">🎙️</div><h3>Radios, podcasts y creadores</h3><p>Cortinas, locuciones, miniaturas y una identidad con carácter.</p></div>
       </div>
     </div></section>
 
@@ -181,13 +220,13 @@
       <div class="bento">
         <div class="cell b1 reveal"><div class="big-ic">📱</div><h3>Tu panel de cliente</h3><p>Sigue cada pedido en tiempo real y descarga tus archivos finales cuando estén listos.</p>
           <div class="mock">
-            <div class="mrow"><div>Jingle para sesión DJ<small>En producción</small><div class="mini-bar"><i style="width:66%"></i></div></div><span>🎵</span></div>
+            <div class="mrow"><div>Spot para tu negocio<small>En producción</small><div class="mini-bar"><i style="width:66%"></i></div></div><span>🎵</span></div>
             <div class="mrow"><div>Flyer animado · Fiesta<small>Listo para descargar</small></div><span>⬇</span></div>
             <div class="mrow"><div>Logo & identidad<small>Recibido</small><div class="mini-bar"><i style="width:20%"></i></div></div><span>🎨</span></div>
           </div></div>
         <div class="cell b2 reveal"><div class="big-ic">🚀</div><h3>Entregas rápidas</h3><p>Flyers animados desde 24 horas. Cada servicio muestra su plazo antes de que pidas.</p></div>
         <div class="cell b3 reveal"><div class="big-ic">🔁</div><h3>Packs mensuales</h3><p>Contenido constante con cuota fija.</p></div>
-        <div class="cell b4 reveal"><div class="big-ic">🎧</div><h3>Pensado para el show</h3><p>Música, motion y diseño para escenarios, redes y pantallas.</p></div>
+        <div class="cell b4 reveal"><div class="big-ic">🎧</div><h3>Para todo tipo de negocio</h3><p>Diseño, video, audio y web para locales, marcas y proyectos de cualquier sector.</p></div>
         <div class="cell b5 reveal"><div class="big-ic">🤖</div><h3>Automatizado</h3><p>Respuestas y seguimiento de clientes conectados a tu CRM.</p></div>
       </div>
     </div></section>
@@ -221,7 +260,7 @@
       </div>
     </div></section>
 
-    <section class="s"><div class="wrap"><div class="aff-band reveal"><div><h3>🤝 ¿Conoces artistas o locales? Gana ${S.affiliateCfg().rate}% recomendándonos</h3><p>Únete al programa de afiliados: tu enlace, tus comisiones, sin coste.</p></div><a class="btn" href="#/afiliados">Quiero ser afiliado</a></div></div></section>
+    ${brand ? "" : `<section class="s"><div class="wrap"><div class="aff-band reveal"><div><h3>🤝 ¿Conoces negocios, marcas o artistas? Gana ${S.affiliateCfg().rate}% recomendándonos</h3><p>Únete al programa de afiliados: tu enlace, tus comisiones, sin coste.</p></div><a class="btn" href="#/afiliados">Quiero ser afiliado</a></div></div></section>`}
 
     <section class="s" id="contacto" style="padding-top:30px"><div class="wrap narrow">
       <div class="eyebrow">Contacto</div><h2>¿Dudas? Hablemos</h2><p class="sub">Cuéntanos tu proyecto y te respondemos en minutos.</p>
@@ -308,7 +347,7 @@
     const bList = S.broadcasts ? S.broadcasts(user.id) : [], bUnread = bList.filter((b) => !b.read).length;
     const calls = S.calls(user.id);
     const upcoming = calls.filter((c) => c.status === "solicitada" && c.date >= today);
-    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["afiliados", "🤝", "Afiliados"], ["cuenta", "⚙️", "Mi cuenta"]];
+    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["afiliados", "🤝", "Afiliados"], ["marca", "🏷️", "Marca blanca"], ["cuenta", "⚙️", "Mi cuenta"]];
     let body = "";
 
     if (tab === "servicios") {
@@ -382,11 +421,35 @@
         const stl = { pending: "Pendiente de pago", paid: "Pagada", void: "Anulada" };
         body = `<div class="ph"><div><h2>Afiliados</h2><p>Tu comisión actual: <b>${a.rate}%</b> de cada pedido pagado de tus referidos.</p></div></div>
           <div class="card aff-link"><small>Tu enlace personal</small><div class="linkbox"><code id="afflink">${esc(link)}</code><button class="btn sm" data-action="aff-copy" data-link="${esc(link)}">Copiar</button></div>
-            <div class="row" style="margin-top:10px"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Mira este estudio creativo para artistas y eventos: " + link)}">Compartir por WhatsApp</a></div></div>
+            <div class="row" style="margin-top:10px"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Mira este estudio digital para negocios, marcas y eventos: " + link)}">Compartir por WhatsApp</a></div></div>
           <div class="stats"><div class="stat"><b>${a.referrals.length}</b><span>Referidos</span></div><div class="stat"><b>${money(pend)}</b><span>Por cobrar</span></div><div class="stat"><b>${money(paid)}</b><span>Cobrado</span></div></div>
           <div class="two"><div class="card"><h3>Tus referidos</h3>${a.referrals.length ? a.referrals.map((r) => `<div class="tr2"><span>${esc(r.name)}</span><small>${fdate(Date.parse(r.since))} · ${r.orders} pedido${r.orders === 1 ? "" : "s"}</small></div>`).join("") : '<p class="muted">Aún no tienes referidos. Comparte tu enlace.</p>'}</div>
             <div class="card"><h3>Tus comisiones</h3>${a.commissions.length ? a.commissions.map((c) => `<div class="tr2"><span>${esc(c.title)}</span><small>${money(Number(c.amount))} · ${stl[c.status]}</small></div>`).join("") : '<p class="muted">Aquí aparecerán cuando tus referidos paguen.</p>'}</div></div>
           <form class="f card" data-form="aff-payout" novalidate style="max-width:560px;margin-top:16px"><h3>¿Dónde te pagamos?</h3><label>PayPal, IBAN u otro método<input name="payout" maxlength="300" value="${esc(a.payout || "")}" placeholder="Ej.: tu correo de PayPal"></label><button class="btn sm" type="submit">Guardar</button><div class="msg" role="status"></div></form>`;
+      }
+    } else if (tab === "marca") {
+      const rs = S.myReseller ? S.myReseller() : null;
+      const head = `<div class="ph"><div><h2>Marca blanca</h2><p>Vende nuestros servicios con tu propia marca.</p></div></div>`;
+      if (!S.cloud) body = head + `<div class="card"><p>La marca blanca funciona con el servidor real. En modo demostración no está disponible.</p></div>`;
+      else if (!rs) body = head + `<form class="f card" data-form="res-apply" novalidate style="max-width:560px"><h3>Solicita tu tienda con tu marca</h3><p class="muted">Eliges el nombre de tu marca y una dirección corta. Revisamos tu solicitud y activamos tu tienda. Después podrás poner tu logo, tus colores y tu dominio. <a href="#/revendedores">Ver condiciones</a></p>
+          <label>Nombre de tu marca<input name="name" required maxlength="40" placeholder="Ej.: Estudio Luna"></label>
+          <label>Dirección corta (solo minúsculas, números y guiones)<input name="slug" required maxlength="30" placeholder="estudio-luna"></label>
+          <button class="btn" type="submit">Enviar solicitud</button><div class="msg" role="status"></div></form>`;
+      else {
+        const link = location.origin + location.pathname + "?r=" + rs.slug, st = { pending: "⏳ En revisión", approved: "✅ Aprobada", rejected: "❌ Rechazada" }[rs.status];
+        const pend = rs.commissions.filter((c) => c.status === "pending").reduce((t, c) => t + Number(c.amount), 0), paid = rs.commissions.filter((c) => c.status === "paid").reduce((t, c) => t + Number(c.amount), 0);
+        body = head + `<div class="stats"><div class="stat"><b>${st}</b><span>Estado de tu tienda</span></div><div class="stat"><b>${rs.margin}%</b><span>Tu margen</span></div><div class="stat"><b>${rs.customers.length}</b><span>Clientes de tu tienda</span></div><div class="stat"><b>${money(pend)}</b><span>Por cobrar</span></div></div>
+          ${rs.status === "approved" ? `<div class="card aff-link"><small>Tu tienda (vista previa)</small><div class="linkbox"><code id="afflink">${esc(link)}</code><button class="btn sm" data-action="aff-copy" data-link="${esc(link)}">Copiar</button><a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(link)}">Abrir</a></div></div>` : `<div class="card"><p>${rs.status === "rejected" ? "Tu solicitud no ha sido aprobada. Escríbenos por mensajes si quieres más información." : "Estamos revisando tu solicitud. Mientras tanto puedes preparar tu marca aquí abajo."}</p></div>`}
+          <form class="f card" data-form="res-brand" novalidate style="max-width:620px;margin-top:16px"><h3>Tu marca</h3>
+            <label>Nombre<input name="name" required maxlength="40" value="${esc(rs.name)}"></label>
+            <label>Logo (PNG, JPG o WEBP, máx. 2 MB)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+            ${rs.logo ? `<div class="mprev"><img src="${esc(rs.logo)}" alt="Logo actual"><label class="chk"><input type="checkbox" name="rmlogo"> Quitar logo</label></div>` : ""}
+            <div class="row"><label style="flex:1">Color principal<input type="color" name="c1" value="${esc(rs.c1)}"></label><label style="flex:1">Color secundario<input type="color" name="c2" value="${esc(rs.c2)}"></label></div>
+            <label>Tu dominio o subdominio (opcional)<input name="domain" maxlength="100" placeholder="tienda.tudominio.com" value="${esc(rs.domain || "")}"></label>
+            <button class="btn" type="submit">Guardar marca</button><div class="msg" role="status"></div></form>
+          ${rs.domain ? `<div class="card" style="max-width:620px;margin-top:16px"><h3>Conecta tu dominio</h3><ol class="steps-l"><li>En el proveedor de tu dominio crea un registro <b>CNAME</b> para <code>${esc(rs.domain)}</code> que apunte a <code>cname.vercel-dns.com</code>. (Si usas el dominio principal sin subdominio, crea un registro <b>A</b> a <code>76.76.21.21</code>.)</li><li>Avísanos por el chat: añadimos el dominio y se activa el certificado de seguridad automáticamente.</li></ol><p class="muted">Mientras tanto tu tienda ya funciona con el enlace de vista previa.</p></div>` : ""}
+          <div class="two" style="margin-top:16px"><div class="card"><h3>Tus clientes</h3>${rs.customers.length ? rs.customers.map((r) => `<div class="tr2"><span>${esc(r.name)}</span><small>${fdate(Date.parse(r.since))} · ${r.orders} pedido${r.orders === 1 ? "" : "s"}</small></div>`).join("") : '<p class="muted">Aún no tienes clientes en tu tienda.</p>'}</div>
+            <div class="card"><h3>Tus ganancias</h3><p class="muted">Cobrado: ${money(paid)}</p>${rs.commissions.length ? rs.commissions.map((c) => `<div class="tr2"><span>${esc(c.title)}</span><small>${money(Number(c.amount))} · ${{ pending: "Pendiente", paid: "Pagada", void: "Anulada" }[c.status]}</small></div>`).join("") : '<p class="muted">Aquí aparecerán cuando tus clientes paguen.</p>'}</div></div>`;
       }
     } else if (tab === "cuenta") {
       body = `<div class="ph"><div><h2>Mi cuenta</h2><p>Tus datos y preferencias.</p></div></div>
@@ -424,7 +487,7 @@
     }
     return `<div class="wrap panel">
       <aside class="side"><div class="who"><b>${esc(user.name)}</b><span>${esc(user.email)}</span></div>
-        ${tabs.map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}${k === "novedades" && bUnread ? `<span class="cnt">${bUnread}</span>` : ""}</a>`).join("")}</aside>
+        ${tabs.filter((t) => !(brand && (t[0] === "afiliados" || t[0] === "marca"))).map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}${k === "novedades" && bUnread ? `<span class="cnt">${bUnread}</span>` : ""}</a>`).join("")}</aside>
       <main>${body}</main></div>`;
   }
 
@@ -466,7 +529,7 @@
   }
 
   /* ---------- venta cruzada ---------- */
-  const REL = { flyer: ["logo", "video", "banners"], logo: ["banners", "flyer", "epk"], musica: ["mezcla", "spot", "portada"], spot: ["locucion", "musica", "flyer"], web: ["tickets", "redes", "logo"], auto: ["web", "redes", "tickets"], portada: ["musica", "mezcla", "banners"], banners: ["flyer", "logo", "redes"], video: ["flyer", "musica", "redes"], mezcla: ["musica", "portada", "locucion"], locucion: ["spot", "musica", "video"], epk: ["logo", "web", "portada"], redes: ["flyer", "video", "banners"], tickets: ["flyer", "web", "spot"] };
+  const REL = { flyer: ["logo", "video", "banners"], logo: ["banners", "flyer", "epk"], musica: ["mezcla", "spot", "portada"], spot: ["locucion", "musica", "flyer"], web: ["tienda", "carta", "redes"], auto: ["web", "redes", "tickets"], portada: ["musica", "mezcla", "banners"], banners: ["flyer", "logo", "redes"], video: ["flyer", "musica", "redes"], mezcla: ["musica", "portada", "locucion"], locucion: ["spot", "musica", "video"], epk: ["logo", "web", "portada"], redes: ["flyer", "video", "banners"], tickets: ["flyer", "web", "spot"], carta: ["flyer", "web", "logo"], catalogo: ["logo", "web", "banners"], tienda: ["banners", "redes", "auto"] };
   const xcard = (x) => `<a class="xcard" style="--c1:${x.c1};--c2:${x.c2}" href="#/producto/${x.id}"><span class="xa" aria-hidden="true">${D.art[x.id] || ""}</span><b>${esc(x.title)}</b><small>desde ${money(fromPrice(x))}</small></a>`;
   const crossSell = (id, title) => { const ids = (REL[id] || D.services.filter((x) => x.id !== id).slice(0, 3).map((x) => x.id)).filter((k) => k !== id); const l = ids.map(svc).filter(Boolean); return l.length ? `<section class="xsell"><h3>${title}</h3><div class="xgrid">${l.map(xcard).join("")}</div></section>` : ""; };
 
@@ -600,8 +663,12 @@
     } else if (a === "equipo") {
       if (user && S.isStaff(user)) { go("admin"); return; }
       html = nav(user) + (b === "registro" || !S.hasStaff() ? window.CMP_ADMIN.setupView() : authView("login", true)) + footer();
+    } else if ((a === "afiliados" || a === "revendedores") && brand) {
+      go(""); return;
     } else if (a === "afiliados") {
       html = nav(user) + affiliatesPage(user) + footer();
+    } else if (a === "revendedores") {
+      html = nav(user) + resellersPage(user) + footer();
     } else if (a === "panel") {
       if (!user) { go("login"); return; }
       if (S.isStaff(user)) { go("admin"); return; }
@@ -612,6 +679,7 @@
     } else {
       html = nav(user) + home() + footer();
     }
+    if (brand && a !== "admin" && a !== "equipo") html = html.replace(/CreatiMediaPro/g, esc(brand.name));
     $app.innerHTML = html;
     if (!keep) window.scrollTo(0, 0);
     if (ANCHORS.includes(a)) { const el = document.getElementById(a); if (el) el.scrollIntoView(); }
@@ -639,7 +707,7 @@
     else if (act === "advance") { S.advance(t.dataset.order); route(); }
     else if (act === "download") download(t.dataset.order);
     else if (act === "aff-join") { S.becomeAffiliate().then((r) => { toast(r.ok ? "¡Enlace de afiliado activado! 🤝" : "No se pudo activar."); route(true); }); }
-    else if (act === "aff-go") { try { sessionStorage.setItem("cmp.next", "panel/afiliados"); } catch (e) {} }
+    else if (act === "aff-go") { try { sessionStorage.setItem("cmp.next", t.dataset.next || "panel/afiliados"); } catch (e) {} }
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
@@ -673,13 +741,13 @@
         if (!r.ok) return say(r.error, "err");
         notify("registro", { first_name: d.name.trim().split(/\s+/)[0], last_name: d.name.trim().split(/\s+/).slice(1).join(" "), email: d.email, phone: d.phone });
         if (r.pending) return say("Te hemos enviado un email para confirmar tu cuenta. Confírmala y después entra.", "ok");
-        claimRef(); toast("¡Cuenta creada! Bienvenido 🎉"); go(nextPath()); route();
+        claimRef(); claimBrand(); toast("¡Cuenta creada! Bienvenido 🎉"); go(nextPath()); route();
       } else if (kind === "login") {
         if (!emailOk || !d.password) return say("Introduce email y contraseña.", "err");
         const r = await S.login(d);
         if (!r.ok) return say(r.error, "err");
         if (!S.isStaff(r.user)) { try { if (!sessionStorage.getItem("cmp.gs")) { sessionStorage.setItem("cmp.gs", "1"); setTimeout(() => ghlSync("login"), 600); } } catch (e) {} }
-        if (!S.isStaff(r.user)) claimRef();
+        if (!S.isStaff(r.user)) { claimRef(); claimBrand(); }
         go(S.isStaff(r.user) ? "admin" : nextPath()); route();
       } else if (kind === "message") {
         const user = S.user(); const text = (d.text || "").trim(); if (!user || !text) return;
@@ -691,6 +759,18 @@
         S.requestCall(user.id, { date: d.date, time: d.time, topic: d.topic, notes: (d.notes || "").trim() });
         notify("llamada", { email: user.email, phone: user.phone, first_name: user.name, date: d.date, time: d.time, topic: d.topic, notes: d.notes });
         toast("Llamada solicitada 📞"); route(true);
+      } else if (kind === "res-apply") {
+        const slug = (d.slug || "").trim().toLowerCase(), name = (d.name || "").trim();
+        if (name.length < 2 || !/^[a-z0-9][a-z0-9-]{2,29}$/.test(slug)) return say("Revisa el nombre y la dirección corta (3–30 letras minúsculas, números o guiones).", "err");
+        say("Enviando…"); const r = await S.applyReseller(slug, name);
+        if (!r.ok) return say(r.error, "err"); toast("Solicitud enviada ✅"); route(true);
+      } else if (kind === "res-brand") {
+        const cur = S.myReseller(); let logo = cur ? cur.logo : "";
+        if (d.rmlogo) logo = "";
+        const file = f.logo && f.logo.files[0];
+        if (file) { try { say("Subiendo logo…"); logo = await S.uploadBrandLogo(file); } catch (e) { return say(e.message, "err"); } }
+        const r = await S.updateBrand({ name: (d.name || "").trim(), logo, c1: d.c1, c2: d.c2, domain: (d.domain || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") });
+        if (!r.ok) return say(r.error, "err"); toast("Marca guardada ✅"); route(true);
       } else if (kind === "aff-payout") {
         S.setPayout((d.payout || "").trim().slice(0, 300)); say("Guardado ✅", "ok");
       } else if (kind === "profile") {
@@ -738,5 +818,5 @@
     s.setAttribute("data-widget-id", C.CHAT_WIDGET_ID);
     document.body.appendChild(s);
   }
-  Promise.resolve(S.init ? S.init() : null).catch((e) => console.error(e)).then(() => { S.applyContent(D); route(); });
+  Promise.resolve(S.init ? S.init() : null).catch((e) => console.error(e)).then(() => resolveBrand()).then(() => { S.applyContent(D); route(); });
 })();

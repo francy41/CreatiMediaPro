@@ -54,6 +54,9 @@
       return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = (db.broadcasts || []).filter((b) => b.id !== id); save(); },
+    /* ---- marca blanca: solo con el servidor real ---- */
+    async brandFor() { return null; }, myReseller() { return null; }, async applyReseller() { return { ok: false, error: "Solo con el servidor real." }; }, async updateBrand() { return { ok: false }; }, async claimReseller() { return false; },
+    allResellers() { return []; }, setReseller() {},
     /* ---- afiliados: solo con el servidor real ---- */
     myAffiliate() { return null; }, async becomeAffiliate() { return { ok: false }; }, async claimReferral() { return false; }, setPayout() {},
     affiliateCfg() { return Object.assign({ rate: 20, terms: "" }, db.content.affiliate || {}); }, setAffiliateCfg(o) { db.content.affiliate = o; save(); },

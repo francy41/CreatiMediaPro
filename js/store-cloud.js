@@ -11,7 +11,7 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
   const ms = (s) => (s ? new Date(s).getTime() : 0);
   const isStaff = (u) => !!u && (u.role === "owner" || u.role === "worker");
-  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] } });
+  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] }, res: null, resAll: [], resCust: [] });
   let db = empty(), loading = null, timer = null, lastSeenWrite = {};
 
   const fail = (what) => (e) => { console.error(what, e); if (window.CMP_UI) window.CMP_UI.toast("No se pudo guardar. Reintentando…"); loadAll().then(() => S.onChange && S.onChange()); };
@@ -86,7 +86,8 @@
         db.broadcasts = (bq[0].data || []).map((b) => ({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.cta_label, ctaUrl: b.cta_url, audience: b.audience, expires: b.expires_at ? ms(b.expires_at) : null, ts: ms(b.created_at) }));
         db.bReads = {}; (bq[1].data || []).forEach((x) => { (db.bReads[x.user_id] = db.bReads[x.user_id] || []).push(x.broadcast_id); });
         if (staff) { const aq = await Promise.all([sb.from("affiliates").select("*"), sb.from("commissions").select("*").order("created_at", { ascending: false }), sb.from("referrals").select("*")]); db.affAll = { affiliates: aq[0].data || [], commissions: aq[1].data || [], referrals: aq[2].data || [] }; }
-        else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; }
+        else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; const rr = await sb.rpc("my_reseller"); db.res = rr.data || null; }
+        if (staff) { const rq = await Promise.all([sb.from("resellers").select("*"), sb.from("reseller_customers").select("*")]); db.resAll = rq[0].data || []; db.resCust = rq[1].data || []; }
         const ps = await sb.from("payment_settings").select("data").eq("id", 1).maybeSingle(); db.pay = (ps.data && ps.data.data) || {};
         await signAll();
       } catch (e) { console.error("loadAll", e); }
@@ -234,6 +235,20 @@
       await loadAll(); return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = db.broadcasts.filter((b) => b.id !== id); run("bdel", sb.from("broadcasts").delete().eq("id", id)); },
+    /* ---- marca blanca ---- */
+    async brandFor(host, slug) { try { const r = await sb.rpc("reseller_brand", { p_host: host || null, p_slug: slug || null }); return r.data || null; } catch (e) { return null; } },
+    myReseller() { return db.res; },
+    async applyReseller(slug, name) { const r = await sb.rpc("apply_reseller", { p_slug: slug, p_name: name }); if (r.error) return { ok: false, error: /duplicate|unique/i.test(r.error.message) ? "Ese nombre de tienda ya está en uso." : /reserved/.test(r.error.message) ? "Ese nombre está reservado." : /check|violat/i.test(r.error.message) ? "Usa 3–30 letras minúsculas, números o guiones." : "No se pudo enviar la solicitud." }; await loadAll(); return { ok: true }; },
+    async updateBrand(b) { const r = await sb.rpc("update_my_brand", { p_name: b.name, p_logo: b.logo || "", p_c1: b.c1, p_c2: b.c2, p_domain: b.domain || "" }); if (r.error) return { ok: false, error: /check|violat/i.test(r.error.message) ? "Revisa el dominio (ej. tienda.midominio.com) y los colores." : /duplicate|unique/i.test(r.error.message) ? "Ese dominio ya está en uso." : "No se pudo guardar." }; await loadAll(); return { ok: true }; },
+    async claimReseller(slug) { const r = await sb.rpc("claim_reseller_customer", { p_slug: slug }); return !!r.data; },
+    async uploadBrandLogo(file) {
+      const clean = file.name.replace(/[^\w.\-]+/g, "_").slice(-60), path = `${db.me.id}/${uuid()}-${clean}`;
+      const up = await sb.storage.from("brands").upload(path, file, { contentType: file.type, upsert: false });
+      if (up.error) throw new Error("Logo no válido (PNG, JPG o WEBP, máx. 2 MB).");
+      return sb.storage.from("brands").getPublicUrl(path).data.publicUrl;
+    },
+    allResellers() { return db.resAll.map((r) => { const u = S.userById(r.user_id) || {}; return { id: r.user_id, name: u.name || "—", email: u.email || "", slug: r.slug, brand: r.brand_name, domain: r.domain, status: r.status, margin: Number(r.margin_pct), active: r.active, customers: db.resCust.filter((c) => c.reseller_id === r.user_id).length }; }); },
+    setReseller(id, patch) { const r = db.resAll.find((x) => x.user_id === id); if (r) Object.assign(r, patch); run("res", sb.from("resellers").update(patch).eq("user_id", id)); },
     /* ---- afiliados ---- */
     myAffiliate() { return db.aff; },
     async becomeAffiliate() { const r = await sb.rpc("become_affiliate"); if (r.error) return { ok: false }; await loadAll(); return { ok: true, code: r.data }; },

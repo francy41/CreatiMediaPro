@@ -1,6 +1,6 @@
 # CreatiMediaPro
 
-Web de venta de servicios digitales low cost para el mundo del entretenimiento: logos, flyers animados, música y spots personalizados, páginas web, automatizaciones y packs mensuales. Incluye registro de clientes y un dashboard con servicios pendientes y entregados, descargas, mensajes y llamadas con el equipo, tienda, formación, novedades, pagos y cuenta. Modo claro (por defecto) y oscuro.
+Web de venta de servicios digitales low cost para negocios, marcas, emprendedores, artistas y eventos: logos, flyers animados, video, música y spots, páginas web, tiendas online, automatizaciones y packs mensuales. Incluye registro de clientes y un dashboard con servicios pendientes y entregados, descargas, mensajes y llamadas con el equipo, tienda, formación, novedades, pagos y cuenta. Modo claro (por defecto) y oscuro.
 
 Sitio estático (HTML + CSS + JS, sin build). Funciona abriendo `index.html` en un servidor estático.
 

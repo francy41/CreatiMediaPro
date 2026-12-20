@@ -16,19 +16,22 @@
     epk: `<div class="art-epk" aria-hidden="true"><div class="cd c3"></div><div class="cd c2"></div><div class="cd c1"><b>EPK</b><u></u><u></u></div></div>`,
     redes: `<div class="art-grid" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map((i) => `<i style="--i:${i}"></i>`).join("")}<em>♥ 2.4K</em></div>`,
     tickets: `<div class="art-ticket" aria-hidden="true"><div class="tk-l"><small>ENTRADA</small><b>VIP</b></div><div class="tk-r"><span></span><span></span><span></span><span></span></div></div>`,
+    carta: `<div class="art-qr" aria-hidden="true"><div class="ph"><div class="qr">${[0,1,2,3,4,5,6,7,8].map((i) => `<i style="--i:${i}"></i>`).join("")}</div><u></u><u></u></div><em>📲 Escanea</em></div>`,
+    catalogo: `<div class="art-cat" aria-hidden="true"><div class="pg p3"></div><div class="pg p2"></div><div class="pg p1"><i></i><u></u><u></u></div><b>%</b></div>`,
+    tienda: `<div class="art-shop" aria-hidden="true"><div class="bag"><span>🛍️</span></div><i class="d d1">+1</i><i class="d d2">$</i><i class="d d3">★</i></div>`,
     auto: `<svg class="art-auto" viewBox="0 0 160 100" aria-hidden="true"><path d="M30 50 C60 10 100 10 130 50" /><path d="M30 50 C60 90 100 90 130 50" /><circle cx="30" cy="50" r="13"/><circle cx="130" cy="50" r="13"/><circle cx="80" cy="20" r="9"/><circle cx="80" cy="80" r="9"/></svg>`
   };
 
   const services = [
     { id: "logo", n: "01", cat: "Diseño", title: "Logo & Identidad", tagline: "Una marca que se reconoce en un segundo.", price: 25, delivery: "48 h", c1: "#ff2e93", c2: "#7c4dff",
       includes: ["3 propuestas de logo", "Archivos PNG, SVG y PDF", "Paleta y tipografías"] },
-    { id: "flyer", n: "02", cat: "Motion", title: "Flyer Animado", tagline: "Tu evento en movimiento para stories, reels y pantallas.", price: 15, delivery: "24–48 h", c1: "#ffb627", c2: "#ff2e93",
+    { id: "flyer", n: "02", cat: "Motion", title: "Flyer Animado", tagline: "Tus ofertas y eventos en movimiento para stories, reels y pantallas.", price: 15, delivery: "24–48 h", c1: "#ffb627", c2: "#ff2e93",
       includes: ["Video MP4 vertical y cuadrado", "Animación de textos y logo", "1 ronda de cambios"] },
     { id: "musica", n: "03", cat: "Audio", title: "Música Personalizada", tagline: "Jingles, intros y pistas hechas a tu medida.", price: 40, delivery: "3–5 días", c1: "#22d3ee", c2: "#7c4dff",
       includes: ["Pista original de 30–60 s", "Archivos WAV y MP3", "Uso comercial"] },
-    { id: "spot", n: "04", cat: "Publicidad", title: "Spot Publicitario", tagline: "Spots de radio y video para vender tu show.", price: 35, delivery: "2–4 días", c1: "#ff5a36", c2: "#ffb627",
+    { id: "spot", n: "04", cat: "Publicidad", title: "Spot Publicitario", tagline: "Spots de radio y video para vender tu negocio, producto o evento.", price: 35, delivery: "2–4 días", c1: "#ff5a36", c2: "#ffb627",
       includes: ["Guion y locución", "Música y mezcla", "Versiones de 20 y 30 s"] },
-    { id: "web", n: "05", cat: "Digital", title: "Página Web", tagline: "Tu web de artista, evento o negocio, lista para vender.", price: 120, delivery: "5–7 días", c1: "#4ade80", c2: "#22d3ee",
+    { id: "web", n: "05", cat: "Digital", title: "Página Web", tagline: "La web de tu negocio, marca o proyecto, lista para vender.", price: 120, delivery: "5–7 días", c1: "#4ade80", c2: "#22d3ee",
       includes: ["Diseño a medida", "Adaptada a móvil", "Formulario conectado a tu CRM"] },
     { id: "auto", n: "06", cat: "Automatización", title: "Automatizaciones", tagline: "Respuestas, reservas y seguimiento sin mover un dedo.", price: 60, delivery: "3–5 días", c1: "#a78bfa", c2: "#22d3ee",
       includes: ["Flujos de seguimiento de leads", "Mensajes automáticos", "Agente de IA opcional"] },
@@ -42,10 +45,16 @@
       includes: ["Mezcla profesional", "Mastering para plataformas", "1 revisión incluida"] },
     { id: "locucion", n: "11", cat: "Audio", title: "Locución Profesional", tagline: "La voz que le falta a tu spot, intro o podcast.", price: 25, delivery: "24–48 h", c1: "#ff2e93", c2: "#ffb627",
       includes: ["Locución con tu texto", "Archivo WAV y MP3", "Tono a elegir (energético, cálido…)"] },
-    { id: "epk", n: "12", cat: "Diseño", title: "Press Kit de Artista (EPK)", tagline: "El dossier que abre puertas a escenarios y festivales.", price: 45, delivery: "3–5 días", c1: "#a78bfa", c2: "#ff2e93",
+    { id: "epk", n: "12", cat: "Diseño", title: "Press Kit y Dossier de Marca", tagline: "El dossier que abre puertas: para artistas, marcas y proyectos.", price: 45, delivery: "3–5 días", c1: "#a78bfa", c2: "#ff2e93",
       includes: ["Dossier PDF de 4 a 8 páginas", "Bio, fotos y enlaces", "Versión web para compartir"] },
     { id: "redes", n: "13", cat: "Digital", title: "Gestión de Redes", tagline: "Contenido y calendario, para que solo tengas que actuar.", price: 99, delivery: "Mensual", c1: "#4ade80", c2: "#7c4dff",
       includes: ["Calendario de publicaciones", "Diseño de cada post", "Informe mensual"] },
+    { id: "carta", n: "15", cat: "Digital", title: "Carta o Menú Digital con QR", tagline: "Tu carta, catálogo o lista de precios siempre actualizada en el móvil del cliente.", price: 40, delivery: "2–3 días", c1: "#22d3ee", c2: "#4ade80",
+      includes: ["Carta o catálogo online", "Código QR listo para imprimir", "Cambios de precios sin reimprimir"] },
+    { id: "catalogo", n: "16", cat: "Diseño", title: "Catálogo y Presentación Comercial", tagline: "El PDF que cierra ventas: productos, precios y tu historia.", price: 35, delivery: "3–4 días", c1: "#ffb627", c2: "#7c4dff",
+      includes: ["Diseño de 4 a 12 páginas", "Tu marca y tus productos", "PDF listo para enviar"] },
+    { id: "tienda", n: "17", cat: "Digital", title: "Tienda Online", tagline: "Vende tus productos o servicios las 24 horas, con cobro y pedidos.", price: 299, delivery: "7–10 días", c1: "#ff5a36", c2: "#ffb627",
+      includes: ["Tienda con carrito y pagos", "Catálogo de productos", "Panel para gestionar pedidos"] },
     { id: "tickets", n: "14", cat: "Digital", title: "Entradas y Reservas Online", tagline: "Vende entradas o mesas sin intermediarios.", price: 90, delivery: "4–6 días", c1: "#ff2e93", c2: "#7c4dff",
       includes: ["Página de evento con compra", "Reservas y control de aforo", "Avisos automáticos al cliente"] }
   ];
@@ -58,12 +67,12 @@
     logo: [
       T("esencial", "Logo esencial", 25, "único", "Para empezar con una imagen limpia.", ["3 propuestas de logo", "Archivos PNG, SVG y PDF", "2 rondas de cambios"]),
       T("identidad", "Identidad básica", 49, "único", "Logo y lo necesario para una marca coherente.", ["Logo y variantes (claro / oscuro)", "Paleta de colores y tipografías", "Avatar y portada para redes"], true),
-      T("completa", "Identidad completa", 89, "único", "Una marca lista para escenario, redes y pantallas.", ["Todo lo de Identidad básica", "Mini manual de marca (PDF)", "5 plantillas editables para redes"])
+      T("completa", "Identidad completa", 89, "único", "Una marca lista para tienda, redes y pantallas.", ["Todo lo de Identidad básica", "Mini manual de marca (PDF)", "5 plantillas editables para redes"])
     ],
     flyer: [
       T("unico", "1 flyer animado", 15, "único", "Ideal para promocionar una fecha.", ["Video MP4 vertical y cuadrado", "Animación de textos y logo", "1 ronda de cambios"]),
       T("mes4", "4 flyers al mes", 49, "mes", "Un flyer por semana para mantener tus redes vivas.", ["4 flyers animados al mes", "Formatos vertical y cuadrado", "2 rondas de cambios por flyer", "Entrega en 24–48 h"], true),
-      T("mes8", "8 flyers al mes", 89, "mes", "Para locales y artistas con agenda llena.", ["8 flyers animados al mes", "Todos los formatos", "Cambios rápidos en 24 h", "Prioridad en la cola"])
+      T("mes8", "8 flyers al mes", 89, "mes", "Para negocios y artistas con mucho que contar.", ["8 flyers animados al mes", "Todos los formatos", "Cambios rápidos en 24 h", "Prioridad en la cola"])
     ],
     musica: [
       T("jingle", "Jingle corto", 40, "único", "30–60 segundos con tu nombre o marca.", ["Pista original de 30–60 s", "Archivos WAV y MP3", "Uso comercial"]),
@@ -72,12 +81,12 @@
     ],
     spot: [
       T("spot15", "Spot de 15 s", 35, "único", "Directo al grano para redes y radio.", ["Guion y locución", "Música y mezcla", "1 versión de 15 s"]),
-      T("spot30", "Spot de 30 s", 59, "único", "El formato clásico para vender tu show.", ["Guion y locución", "Música y mezcla", "Versiones de 20 y 30 s"], true),
+      T("spot30", "Spot de 30 s", 59, "único", "El formato clásico para vender tu producto o evento.", ["Guion y locución", "Música y mezcla", "Versiones de 20 y 30 s"], true),
       T("spotredes", "Spot + versiones para redes", 89, "único", "Un spot y todas las versiones que necesitas.", ["Spot de 30 s", "Cortes de 15 s y 10 s", "Formato vertical para reels", "Subtítulos incluidos"])
     ],
     web: [
       T("landing", "Landing de 1 página", 120, "único", "Una página que presenta y vende.", ["Diseño a medida", "Adaptada a móvil", "Formulario conectado a tu CRM"]),
-      T("web5", "Web de hasta 5 secciones", 249, "único", "Tu web completa de artista, evento o negocio.", ["Diseño a medida", "Hasta 5 secciones", "Galería y música / video", "Formulario y mapa"], true),
+      T("web5", "Web de hasta 5 secciones", 249, "único", "Tu web completa de negocio, marca o artista.", ["Diseño a medida", "Hasta 5 secciones", "Galería y música / video", "Formulario y mapa"], true),
       T("tienda", "Web con reservas o tienda", 449, "único", "Para vender entradas, servicios o productos.", ["Todo lo de la web de 5 secciones", "Reservas o tienda online", "Panel para gestionarlo", "Formación de uso"])
     ],
     portada: [
@@ -115,6 +124,21 @@
       T("rs16", "16 publicaciones al mes", 179, "mes", "Más alcance, más ventas.", ["16 posts y stories", "Calendario y copys", "Informe mensual"], true),
       T("rs30", "Gestión completa", 299, "mes", "Nos encargamos de todo.", ["30 piezas al mes", "Reels incluidos", "Respuesta a mensajes", "Informe y estrategia"])
     ],
+    carta: [
+      T("carta1", "Carta digital básica", 40, "único", "Tu carta o lista de precios en una página con QR.", ["Hasta 30 productos", "QR listo para imprimir", "1 ronda de cambios"]),
+      T("carta2", "Carta con fotos y categorías", 79, "único", "Más visual y fácil de actualizar.", ["Hasta 100 productos con foto", "Categorías y buscador", "Panel para cambiar precios"], true),
+      T("carta3", "Carta + pedidos por WhatsApp", 149, "único", "El cliente elige y te envía el pedido ya escrito.", ["Todo lo de la carta con fotos", "Carrito y pedido por WhatsApp", "Horarios y zonas de reparto"])
+    ],
+    catalogo: [
+      T("cat1", "Catálogo de 4 páginas", 35, "único", "Lo esencial para enseñar tu oferta.", ["Diseño con tu marca", "PDF listo para enviar", "1 ronda de cambios"]),
+      T("cat2", "Catálogo de hasta 12 páginas", 69, "único", "Productos, precios y tu historia.", ["Maquetación completa", "Plantilla editable", "2 rondas de cambios"], true),
+      T("cat3", "Presentación comercial + plantillas", 119, "único", "Para presentar tu negocio a clientes e inversores.", ["Presentación de hasta 15 diapositivas", "Catálogo en PDF", "Plantilla de presupuesto"])
+    ],
+    tienda: [
+      T("ti1", "Tienda básica (hasta 20 productos)", 299, "único", "Empieza a vender online ya.", ["Carrito y cobro online", "Hasta 20 productos", "Panel de pedidos"]),
+      T("ti2", "Tienda completa", 549, "único", "Para negocios que quieren crecer.", ["Hasta 150 productos", "Envíos y cupones de descuento", "Formación de uso"], true),
+      T("ti3", "Tienda + automatización de ventas", 899, "único", "Recupera carritos y fideliza clientes.", ["Todo lo de la tienda completa", "Emails y WhatsApp automáticos", "Integración con tu CRM"])
+    ],
     tickets: [
       T("tk1", "Página de evento", 90, "único", "Una página con información y reserva.", ["Diseño a medida", "Formulario de reserva", "Avisos automáticos"]),
       T("tk2", "Venta de entradas", 199, "único", "Cobra y controla tu aforo.", ["Compra online de entradas", "Control de aforo y QR", "Panel de asistentes"], true),
@@ -131,7 +155,7 @@
   const packs = [
     { id: "basico", title: "Básico", price: 29, tagline: "Para mantener tus redes siempre activas.", hot: false,
       includes: ["4 flyers estáticos al mes", "1 flyer animado", "Entrega en 48 h", "Soporte por email"] },
-    { id: "pro", title: "Pro", price: 79, tagline: "El favorito de artistas y DJs.", hot: true,
+    { id: "pro", title: "Pro", price: 79, tagline: "El favorito de negocios y creadores.", hot: true,
       includes: ["8 flyers + 4 animados", "1 spot o jingle al mes", "Retoques incluidos", "Prioridad en entregas"] },
     { id: "estudio", title: "Estudio", price: 199, tagline: "Tu estudio creativo completo.", hot: false,
       includes: ["Diseño + música + spots", "Web y mantenimiento", "Automatizaciones", "Gestor dedicado"] }
@@ -147,7 +171,7 @@
         { id: "l1", t: "Define a quién le vendes", m: 8, s: "Cliente ideal, oferta clara y mensaje principal." },
         { id: "l2", t: "Un contenido semanal que enganche", m: 12, s: "Calendario sencillo de publicaciones con flyers y videos cortos." },
         { id: "l3", t: "Convierte seguidores en clientes", m: 10, s: "Llamadas a la acción, mensajes directos y seguimiento." }] },
-    { id: "marca-personal", example: true, title: "Marca personal para artistas y DJs", level: "Intermedio", c1: "#ffb627", c2: "#ff2e93",
+    { id: "marca-personal", example: true, title: "Marca personal para creadores, artistas y negocios", level: "Intermedio", c1: "#ffb627", c2: "#ff2e93",
       desc: "Construye una imagen reconocible dentro y fuera del escenario.",
       lessons: [
         { id: "l1", t: "Tu historia y tu estilo", m: 9, s: "Qué te hace diferente y cómo contarlo." },
