@@ -1,20 +1,37 @@
 # CreatiMediaPro
 
-Landing de captación de [creatimediapro.com](https://creatimediapro.com): servicios digitales low cost para el mundo del entretenimiento (logos, flyers animados, música y spots personalizados, webs, automatizaciones y packs mensuales).
+Web de venta de servicios digitales low cost para el mundo del entretenimiento: logos, flyers animados, música y spots personalizados, páginas web, automatizaciones y packs mensuales. Incluye registro de clientes y un panel con sus pedidos, estado y descargas.
 
-Es un único archivo estático: `index.html`.
+Sitio estático (HTML + CSS + JS, sin build). Funciona abriendo `index.html` en un servidor estático.
 
-## Conexión con GoHighLevel (Studio IA)
+## Estructura
 
-1. En GHL: Automation → Workflows → Create → trigger **Inbound Webhook**. Copia la URL.
-2. En `index.html`, pega la URL en `CONFIG.WEBHOOK_URL`.
-3. Envía un formulario de prueba para que GHL detecte los campos.
-4. En el workflow añade **Create/Update Contact** y la acción del agente de Studio IA.
-5. Opcional: pon el ID del chat widget de GHL en `CONFIG.CHAT_WIDGET_ID`.
+| Archivo | Qué hace |
+|---|---|
+| `index.html` | Entrada de la app |
+| `css/styles.css` | Diseño premium (tema oscuro, flyers animados) |
+| `js/config.js` | **Configuración**: webhook de GHL, chat widget, modo demo |
+| `js/data.js` | Catálogo de servicios y packs (**precios de ejemplo**) |
+| `js/store.js` | Cuentas, pedidos y entregas (ahora en `localStorage`) |
+| `js/app.js` | Vistas, rutas (`#/panel`, `#/login`…) y eventos |
+
+## Estado actual: modo demostración
+
+- Cuentas, pedidos y descargas se guardan **solo en el navegador** de cada visitante.
+- No hay cobro real. Los archivos descargables son marcadores de texto.
+- Para producción hay que sustituir `js/store.js` por GHL (contactos, membresías/portal de cliente, pagos) y poner `DEMO_MODE: false`.
+
+## Conexión con GoHighLevel
+
+1. En GHL: Automation → Workflows → trigger **Inbound Webhook**; copia la URL.
+2. Pégala en `WEBHOOK_URL` de `js/config.js`.
+3. La web envía tres eventos (campo `event`): `lead` (formulario de contacto), `registro` (cuenta nueva) y `pedido` (compra).
+4. En el workflow usa **Create/Update Contact** y la acción del agente de Studio IA. Filtra por `event` con una condición If/Else.
 
 No guardes tokens ni claves privadas en este repositorio.
 
 ## Pendiente
 
-- Precios de los packs Básico, Pro y Estudio (ahora figuran como `$—`).
+- Definir precios reales de servicios y packs (`js/data.js`).
 - URL del webhook de GHL.
+- Pasarela de pago y almacén real de cuentas/entregas.
