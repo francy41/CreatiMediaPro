@@ -26,6 +26,44 @@
       includes: ["Flujos de seguimiento de leads", "Mensajes automáticos", "Agente de IA opcional"] }
   ];
 
+
+  /* Opciones de cada servicio (PRECIOS DE EJEMPLO: se editan desde el superadmin).
+     per: "único" = pago una vez · "mes" = pago mensual. hot = opción destacada. */
+  const T = (id, title, price, per, desc, includes, hot) => ({ id, title, price, per, desc, includes, hot: !!hot });
+  const tiers = {
+    logo: [
+      T("esencial", "Logo esencial", 25, "único", "Para empezar con una imagen limpia.", ["3 propuestas de logo", "Archivos PNG, SVG y PDF", "2 rondas de cambios"]),
+      T("identidad", "Identidad básica", 49, "único", "Logo y lo necesario para una marca coherente.", ["Logo y variantes (claro / oscuro)", "Paleta de colores y tipografías", "Avatar y portada para redes"], true),
+      T("completa", "Identidad completa", 89, "único", "Una marca lista para escenario, redes y pantallas.", ["Todo lo de Identidad básica", "Mini manual de marca (PDF)", "5 plantillas editables para redes"])
+    ],
+    flyer: [
+      T("unico", "1 flyer animado", 15, "único", "Ideal para promocionar una fecha.", ["Video MP4 vertical y cuadrado", "Animación de textos y logo", "1 ronda de cambios"]),
+      T("mes4", "4 flyers al mes", 49, "mes", "Un flyer por semana para mantener tus redes vivas.", ["4 flyers animados al mes", "Formatos vertical y cuadrado", "2 rondas de cambios por flyer", "Entrega en 24–48 h"], true),
+      T("mes8", "8 flyers al mes", 89, "mes", "Para locales y artistas con agenda llena.", ["8 flyers animados al mes", "Todos los formatos", "Cambios rápidos en 24 h", "Prioridad en la cola"])
+    ],
+    musica: [
+      T("jingle", "Jingle corto", 40, "único", "30–60 segundos con tu nombre o marca.", ["Pista original de 30–60 s", "Archivos WAV y MP3", "Uso comercial"]),
+      T("pack3", "Pack de 3 jingles", 99, "único", "Tres piezas para intros, cortinillas y redes.", ["3 pistas originales", "Versiones corta y larga", "Archivos WAV y MP3", "Uso comercial"], true),
+      T("cancion", "Canción completa", 149, "único", "Una canción a tu medida, de principio a fin.", ["Composición y producción", "Hasta 3 minutos", "Mezcla y masterización", "Uso comercial"])
+    ],
+    spot: [
+      T("spot15", "Spot de 15 s", 35, "único", "Directo al grano para redes y radio.", ["Guion y locución", "Música y mezcla", "1 versión de 15 s"]),
+      T("spot30", "Spot de 30 s", 59, "único", "El formato clásico para vender tu show.", ["Guion y locución", "Música y mezcla", "Versiones de 20 y 30 s"], true),
+      T("spotredes", "Spot + versiones para redes", 89, "único", "Un spot y todas las versiones que necesitas.", ["Spot de 30 s", "Cortes de 15 s y 10 s", "Formato vertical para reels", "Subtítulos incluidos"])
+    ],
+    web: [
+      T("landing", "Landing de 1 página", 120, "único", "Una página que presenta y vende.", ["Diseño a medida", "Adaptada a móvil", "Formulario conectado a tu CRM"]),
+      T("web5", "Web de hasta 5 secciones", 249, "único", "Tu web completa de artista, evento o negocio.", ["Diseño a medida", "Hasta 5 secciones", "Galería y música / video", "Formulario y mapa"], true),
+      T("tienda", "Web con reservas o tienda", 449, "único", "Para vender entradas, servicios o productos.", ["Todo lo de la web de 5 secciones", "Reservas o tienda online", "Panel para gestionarlo", "Formación de uso"])
+    ],
+    auto: [
+      T("simple", "Automatización simple", 60, "único", "Un flujo que te ahorra tareas repetidas.", ["1 flujo de seguimiento de leads", "Mensajes automáticos", "Puesta en marcha"]),
+      T("embudo", "Embudo + respuestas", 149, "único", "De la primera consulta a la reserva, solo.", ["Embudo completo de captación", "Respuestas automáticas", "Recordatorios", "Agente de IA opcional"], true),
+      T("sistema", "Sistema completo con CRM", 299, "único", "Todo tu negocio conectado y medido.", ["CRM configurado", "Varios flujos y calendarios", "Agente de IA", "Soporte durante 30 días"])
+    ]
+  };
+  services.forEach((s) => { s.tiers = tiers[s.id]; s.price = Math.min(...s.tiers.map((t) => t.price)); });
+
   const packs = [
     { id: "basico", title: "Básico", price: 29, tagline: "Para mantener tus redes siempre activas.", hot: false,
       includes: ["4 flyers estáticos al mes", "1 flyer animado", "Entrega en 48 h", "Soporte por email"] },

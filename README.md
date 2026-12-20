@@ -58,6 +58,14 @@ Proyecto **CreatiMediaPro** (región eu-central-1). `js/config.js` lleva la URL 
 
 No guardes tokens ni claves privadas en este repositorio.
 
+## Productos, opciones de precio y compra por pasos
+
+- Cada servicio tiene varias **opciones** (p. ej. Flyer animado: 1 flyer · 4 al mes · 8 al mes). Se definen en `js/data.js` (`tiers`, precios de ejemplo) y se editan desde el back office → **Contenido y catálogo**: nombre, precio, pago único o mensual, descripción, qué incluye y opción destacada. El «desde» de la web es siempre la opción más barata.
+- Al pulsar «Ver opciones» se abre `#/producto/<id>` con un flujo de 3 pasos: elegir opción → contar la idea → cómo seguir: **hablar con el equipo**, **pagar por transferencia**, **que nos indiquen cómo pagar**, o **comprar directamente** (reserva el pedido; la pasarela online queda para el final).
+- Cada pedido guarda método de pago, estado de cobro (pendiente/pagado, lo marca el equipo en el pedido) y una referencia `CMP-XXXXXXXX` para el concepto de la transferencia.
+- Los datos de transferencia (titular, banco, IBAN, nota) se escriben en el back office → **Ajustes** y los ve el cliente al elegir transferencia y en «Pagos». Tabla `payment_settings` (lectura para usuarios con sesión, escritura solo del dueño).
+- **Fondo de cada producto**: imagen o video (subida o enlace) por servicio; la animación se mantiene encima.
+
 ## Pendiente
 
 - Definir precios reales de servicios y packs (`js/data.js`).

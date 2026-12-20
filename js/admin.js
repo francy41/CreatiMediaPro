@@ -22,6 +22,8 @@
   const lastDays = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(Date.now() - (n - 1 - i) * 864e5); return { k: d.toISOString().slice(0, 10), l: d.toLocaleDateString("es", { weekday: "short" }).slice(0, 2) + " " + d.getDate() }; });
   const bars = (items, fmt) => { const mx = Math.max(1, ...items.map((i) => i.v)); return `<div class="bars">${items.map((i) => `<div class="bar" title="${esc(i.l)}: ${fmt ? fmt(i.v) : i.v}"><i style="height:${Math.max(3, (i.v / mx) * 100)}%"><em>${fmt ? fmt(i.v) : i.v}</em></i><span>${esc(i.l)}</span></div>`).join("")}</div>`; };
 
+  const PAYL = { pendiente: "Sin elegir todavía", transferencia: "Transferencia", consultar: "Quiere que le indiquemos cómo pagar", pasarela: "Compra directa (pasarela pendiente)" };
+  const tierRow = (t) => `<div class="tier-row" data-tid="${esc(t.id || "")}"><div class="tr-top"><input class="t-title" placeholder="Nombre (ej. 4 flyers al mes)" value="${esc(t.title || "")}"><input class="t-price" type="number" min="0" step="1" placeholder="Precio" value="${t.price == null ? "" : esc(t.price)}"><select class="t-per"><option value="único" ${t.per !== "mes" ? "selected" : ""}>Pago único</option><option value="mes" ${t.per === "mes" ? "selected" : ""}>Cada mes</option></select><label class="t-hot"><input type="checkbox" class="t-hotc" ${t.hot ? "checked" : ""}> Destacada</label><button type="button" class="btn sm ghost" data-action="a-rmtier">Quitar</button></div><input class="t-desc" placeholder="Descripción corta" value="${esc(t.desc || "")}"><textarea class="t-inc" rows="3" placeholder="Qué incluye (uno por línea)">${esc((t.includes || []).join("\n"))}</textarea></div>`;
   const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
@@ -45,7 +47,7 @@
     const days = lastDays(7), cnt = {}; orders.forEach((o) => { const k = new Date(o.createdAt).toISOString().slice(0, 10); cnt[k] = (cnt[k] || 0) + 1; });
     const today = new Date().toISOString().slice(0, 10);
     const stats = owner
-      ? [[money(orders.reduce((a, o) => a + o.price, 0)), "Ventas registradas"], [nuevos.length, "Pedidos nuevos"], [prod.length, "En producción"], [done.length, "Entregados"], [S.clients().length, "Clientes"], [S.staffUnread(), "Mensajes sin leer"]]
+      ? [[money(orders.reduce((a, o) => a + o.price, 0)), "Ventas registradas"], [money(orders.filter((o) => o.payStatus === "pagado").reduce((a, o) => a + o.price, 0)), "Cobrado"], [nuevos.length, "Pedidos nuevos"], [prod.length, "En producción"], [done.length, "Entregados"], [S.clients().length, "Clientes"], [S.staffUnread(), "Mensajes sin leer"]]
       : [[myOpen.length, "Mis pendientes"], [unassigned.length, "Sin asignar"], [done.filter((o) => o.assignee === user.id).length, "Entregados por mí"], [S.staffUnread(), "Mensajes sin leer"]];
     const row = (o) => `<a class="mrow2" href="#/admin/pedidos/${o.id}"><div><b>${esc(o.title)}</b><small>${esc((S.userById(o.userId) || {}).name || "—")} · ${fdate(o.createdAt)}</small></div><span class="${o.due && o.due < today && o.status !== "listo" ? "late" : ""}">${o.due ? "Entrega " + esc(o.due.slice(5)) : ""}</span></a>`;
     return `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>${owner ? "Así va el negocio hoy." : "Esto es lo que tienes por hacer."}</p></div><a class="btn sm" href="#/admin/pedidos">Ir a pedidos</a></div>
@@ -62,7 +64,7 @@
     const f = sub === "mios" || sub === "sin-asignar" ? sub : "todos";
     let list = S.allOrders(); if (f === "mios") list = list.filter((o) => o.assignee === user.id); if (f === "sin-asignar") list = list.filter((o) => !o.assignee);
     const today = new Date().toISOString().slice(0, 10);
-    const card = (o) => { const w = S.userById(o.assignee); return `<a class="kcard" href="#/admin/pedidos/${o.id}"><b>${esc(o.title)}</b><small>${esc((S.userById(o.userId) || {}).name || "—")}</small><div class="kmeta"><span>${fdate(o.createdAt)}</span>${o.due ? `<span class="${o.due < today && o.status !== "listo" ? "late" : ""}">⏱ ${esc(o.due.slice(5))}</span>` : ""}${w ? `<span class="av" title="${esc(w.name)}">${esc(ini(w.name))}</span>` : '<span class="muted">Sin asignar</span>'}</div></a>`; };
+    const card = (o) => { const w = S.userById(o.assignee); return `<a class="kcard" href="#/admin/pedidos/${o.id}"><b>${esc(o.title)}</b><small>${esc((S.userById(o.userId) || {}).name || "—")}</small><div class="kmeta"><span>${fdate(o.createdAt)}</span>${o.payStatus === "pagado" ? "<span>💰 Pagado</span>" : ""}${o.due ? `<span class="${o.due < today && o.status !== "listo" ? "late" : ""}">⏱ ${esc(o.due.slice(5))}</span>` : ""}${w ? `<span class="av" title="${esc(w.name)}">${esc(ini(w.name))}</span>` : '<span class="muted">Sin asignar</span>'}</div></a>`; };
     const chip = (k, l) => `<a class="chip-f ${f === k ? "on" : ""}" href="#/admin/pedidos${k === "todos" ? "" : "/" + k}">${l}</a>`;
     return `<div class="ph"><div><h2>Pedidos</h2><p>Tablero de trabajo del equipo.</p></div></div>
       <div class="chips-f">${chip("todos", "Todos")}${chip("mios", "Míos")}${chip("sin-asignar", "Sin asignar")}</div>
@@ -72,7 +74,7 @@
   function vPedido(user, o) {
     const c = S.userById(o.userId) || { name: "—", email: "", phone: "" };
     const msgs = S.messages(o.userId).slice(-6);
-    return `<div class="ph"><div><a class="back" href="#/admin/pedidos">← Pedidos</a><h2>${esc(o.title)}</h2><p>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${o.kind === "pack" ? "/mes" : ""}</p></div><span class="badge ${o.status}">${SL[o.status]}</span></div>
+    return `<div class="ph"><div><a class="back" href="#/admin/pedidos">← Pedidos</a><h2>${esc(o.title)}</h2><p>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${o.kind === "pack" || o.recurring ? "/mes" : ""}</p></div><span class="badge ${o.status}">${SL[o.status]}</span></div>
       <div class="two">
         <div class="stack-v">
           <div class="card"><h3>Cliente</h3><p><b>${esc(c.name)}</b>${c.company ? " · " + esc(c.company) : ""}</p><small style="color:var(--mut)">${esc(c.email)}${c.phone ? " · " + esc(c.phone) : ""}</small><div class="row" style="margin-top:12px"><a class="btn sm ghost" href="#/admin/mensajes/${c.id}">💬 Abrir chat</a></div></div>
@@ -80,7 +82,9 @@
           <div class="card f"><h3>Gestión</h3>
             <label>Estado<select data-change="a-status" data-id="${o.id}">${["recibido", "produccion", "listo"].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${SL[s]}</option>`).join("")}</select></label>
             <label>Responsable<select data-change="a-assign" data-id="${o.id}"><option value="">Sin asignar</option>${S.staff().filter((u) => u.active !== false).map((u) => `<option value="${u.id}" ${o.assignee === u.id ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select></label>
-            <label>Fecha de entrega<input type="date" value="${esc(o.due || "")}" data-change="a-due" data-id="${o.id}"></label></div>
+            <label>Fecha de entrega<input type="date" value="${esc(o.due || "")}" data-change="a-due" data-id="${o.id}"></label>
+            <label>Pago<select data-change="a-pay" data-id="${o.id}"><option value="pendiente" ${o.payStatus !== "pagado" ? "selected" : ""}>Pendiente de cobro</option><option value="pagado" ${o.payStatus === "pagado" ? "selected" : ""}>Pagado ✅</option></select></label>
+            <small style="color:var(--mut)">Método elegido: ${esc(PAYL[o.payMethod] || PAYL.pendiente)} · Ref. CMP-${esc(String(o.id).slice(0, 8).toUpperCase())}</small></div>
           <div class="card"><h3>Notas internas</h3><small style="color:var(--mut)">Solo las ve el equipo.</small>
             <div class="feed" style="margin:10px 0">${(o.notes || []).map((n) => `<div><span>${dtm(n.ts)}</span> <b>${esc((S.userById(n.by) || {}).name || "")}</b>: ${esc(n.text)}</div>`).join("") || '<small style="color:var(--mut)">Sin notas.</small>'}</div>
             <form class="chat-in" data-form="a-note" data-id="${o.id}" novalidate><input name="text" placeholder="Añadir nota…" autocomplete="off"><button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form></div>
@@ -156,13 +160,13 @@
 
   /* ---------- Estadísticas (superadmin) ---------- */
   function vStats() {
-    const orders = S.allOrders(), done = orders.filter((o) => o.status === "listo"), rev = orders.reduce((a, o) => a + o.price, 0);
+    const orders = S.allOrders(), done = orders.filter((o) => o.status === "listo"), rev = orders.reduce((a, o) => a + o.price, 0), paidSum = orders.filter((o) => o.payStatus === "pagado").reduce((a, o) => a + o.price, 0);
     const avg = done.length ? done.reduce((a, o) => a + ((o.deliveredAt || o.updatedAt) - o.createdAt) / 864e5, 0) / done.length : 0;
     const days = lastDays(14), cnt = {}; orders.forEach((o) => { const k = new Date(o.createdAt).toISOString().slice(0, 10); cnt[k] = (cnt[k] || 0) + 1; });
     const bySvc = D.services.map((s) => ({ l: s.title.split(" ")[0], v: orders.filter((o) => o.refId === s.id).reduce((a, o) => a + o.price, 0) }));
     const cntSvc = D.services.map((s) => ({ l: s.title.split(" ")[0], v: orders.filter((o) => o.refId === s.id).length }));
     return `<div class="ph"><div><h2>Estadísticas</h2><p>Rendimiento del negocio y del equipo.</p></div></div>
-      <div class="stats"><div class="stat"><b>${money(rev)}</b><span>Ventas registradas</span></div><div class="stat"><b>${orders.length ? money(Math.round(rev / orders.length)) : money(0)}</b><span>Ticket medio</span></div><div class="stat"><b>${done.length}</b><span>Entregados</span></div><div class="stat"><b>${avg ? avg.toFixed(1) + " d" : "—"}</b><span>Tiempo medio de entrega</span></div><div class="stat"><b>${orders.length ? Math.round((done.length / orders.length) * 100) : 0}%</b><span>Tasa de entrega</span></div><div class="stat"><b>${S.clients().length}</b><span>Clientes</span></div></div>
+      <div class="stats"><div class="stat"><b>${money(rev)}</b><span>Ventas registradas</span></div><div class="stat"><b>${money(paidSum)}</b><span>Cobrado</span></div><div class="stat"><b>${money(rev - paidSum)}</b><span>Pendiente de cobro</span></div><div class="stat"><b>${orders.length ? money(Math.round(rev / orders.length)) : money(0)}</b><span>Ticket medio</span></div><div class="stat"><b>${done.length}</b><span>Entregados</span></div><div class="stat"><b>${avg ? avg.toFixed(1) + " d" : "—"}</b><span>Tiempo medio de entrega</span></div><div class="stat"><b>${orders.length ? Math.round((done.length / orders.length) * 100) : 0}%</b><span>Tasa de entrega</span></div><div class="stat"><b>${S.clients().length}</b><span>Clientes</span></div></div>
       <div class="two"><div class="card"><h3>Pedidos · últimos 14 días</h3>${bars(days.map((d) => ({ l: d.l, v: cnt[d.k] || 0 })))}</div><div class="card"><h3>Ventas por servicio</h3>${bars(bySvc, money)}</div></div>
       <div class="two" style="margin-top:20px"><div class="card"><h3>Pedidos por servicio</h3>${bars(cntSvc)}</div>
       <div class="tbl t4" style="align-self:start"><div class="tr th"><span>Trabajador</span><span>Asignados</span><span>En curso</span><span>Entregados</span></div>${S.staff().map((u) => { const m = orders.filter((o) => o.assignee === u.id); return `<div class="tr"><span><b>${esc(u.name)}</b></span><span>${m.length}</span><span>${m.filter((o) => o.status !== "listo").length}</span><span>${m.filter((o) => o.status === "listo").length}</span></div>`; }).join("")}</div></div>
@@ -183,11 +187,17 @@
         <button class="btn" type="submit">Añadir a la portada</button><div class="msg" role="status"></div></form>
         <div class="gal">${port.length ? port.map((p) => `<div class="gitem">${p.type === "video" ? `<video src="${esc(p.src)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="${esc(p.title)}">`}<div><b>${esc(p.title)}</b><small>${esc(p.tag)}</small></div><button class="btn sm ghost" data-action="a-del-port" data-id="${p.id}">Eliminar</button></div>`).join("") : '<div class="empty">Aún no hay muestras. Aparecerán en la portada como «Nuestro trabajo».</div>'}</div></div>
       <h3 class="shop-h">🛍️ Servicios</h3>
-      <div class="svc-grid">${D.services.map((s) => `<form class="f card" data-form="a-service" data-id="${s.id}" novalidate><h3>${esc(s.title)}</h3>
-        <label>Precio desde (${C.CURRENCY})<input name="price" type="number" min="0" step="1" value="${s.price}"></label>
-        <label>Plazo de entrega<input name="delivery" value="${esc(s.delivery)}"></label>
+      <p style="color:var(--mut);margin:-6px 0 14px">Cada servicio tiene varias <b>opciones</b> con su precio. El «desde» de la web es la opción más barata. La animación de la tarjeta se mantiene encima del fondo que subas.</p>
+      <div class="svc-grid wide">${D.services.map((s) => `<form class="f card svc-edit" data-form="a-service" data-id="${s.id}" novalidate><h3>${esc(s.title)}</h3>
         <label>Frase<input name="tagline" value="${esc(s.tagline)}"></label>
-        <label>Incluye (uno por línea)<textarea name="includes" rows="3">${esc(s.includes.join("\n"))}</textarea></label>
+        <label>Plazo de entrega<input name="delivery" value="${esc(s.delivery)}"></label>
+        <label>Resumen en la tarjeta (uno por línea)<textarea name="includes" rows="3">${esc(s.includes.join("\n"))}</textarea></label>
+        <h4>Opciones y precios (${C.CURRENCY})</h4><div class="tiers-edit">${(s.tiers || []).map(tierRow).join("")}</div>
+        <button type="button" class="btn sm ghost" data-action="a-addtier">+ Añadir opción</button>
+        <h4>Fondo de la tarjeta</h4>
+        ${s.media && s.media.src ? `<div class="mprev">${s.media.type === "video" ? `<video src="${esc(s.media.src)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(s.media.src)}" alt="">`}<label class="chk"><input type="checkbox" name="mremove"> Quitar el fondo actual</label></div>` : '<small style="color:var(--mut)">Ahora usa solo la animación.</small>'}
+        <label>Subir imagen o video de fondo<input type="file" name="mfile" accept="image/*,video/*"></label>
+        <label>…o pegar enlace (https://…)<input name="murl" placeholder="https://"></label>
         <button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form>`).join("")}</div>
       <h3 class="shop-h">📦 Packs mensuales</h3>
       <div class="svc-grid">${D.packs.map((p) => `<form class="f card" data-form="a-pack" data-id="${p.id}" novalidate><h3>${esc(p.title)}</h3><label>Precio al mes (${C.CURRENCY})<input name="price" type="number" min="0" step="1" value="${p.price}"></label><button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form>`).join("")}</div>
@@ -212,6 +222,9 @@
         <div class="file"><span class="ic">🗄️</span><div><b>Base de datos y cuentas</b><br><small>${S.cloud ? "Supabase (Fráncfort): cuentas, pedidos, chats y archivos reales." : "Ahora en el navegador (demo). Siguiente paso: servidor real (Supabase)."}</small></div>${S.cloud ? st(true) : st(false, "Demo")}</div>
         <div class="file"><span class="ic">💳</span><div><b>Pasarela de pago</b><br><small>Pendiente de elegir proveedor.</small></div>${st(false)}</div>
       </div>
+      <h3 class="shop-h">🏦 Pago por transferencia</h3>
+      <form class="f card" data-form="a-payinfo" novalidate style="max-width:560px">${(() => { const i = S.paymentInfo(); return `<label>Titular<input name="holder" value="${esc(i.holder || "")}" maxlength="120"></label><label>Banco<input name="bank" value="${esc(i.bank || "")}" maxlength="120"></label><label>IBAN o número de cuenta<input name="iban" value="${esc(i.iban || "")}" maxlength="60"></label><label>Nota para el cliente (opcional)<textarea name="note" rows="2" maxlength="300">${esc(i.note || "")}</textarea></label>`; })()}
+        <button class="btn sm" type="submit">Guardar datos de pago</button><div class="msg"></div><small style="color:var(--mut)">Los verán los clientes cuando elijan pagar por transferencia.</small></form>
       <h3 class="shop-h">Datos</h3>
       <div class="card"><p style="color:var(--mut);margin-bottom:14px">${S.cloud ? "Tus datos están en Supabase. Aquí puedes exportar una copia de lo que ves." : "Todo está guardado solo en este navegador. Exporta una copia si quieres conservarlo."}</p>
         <div class="row">${S.cloud ? "" : demos ? '<button class="btn ghost" data-action="a-clear-demo">Borrar datos de ejemplo</button>' : '<button class="btn" data-action="a-seed">Cargar datos de ejemplo</button>'}<button class="btn ghost" data-action="a-export">⬇ Exportar copia (JSON)</button>${S.cloud ? "" : '<button class="btn ghost" data-action="a-reset">Borrar todo y reiniciar</button>'}</div></div>`;
@@ -242,6 +255,7 @@
     const id = el.dataset.id;
     if (act === "a-status") { S.setStatus(id, el.value, u.id); route(true); }
     else if (act === "a-assign") { S.assign(id, el.value, u.id); route(true); }
+    else if (act === "a-pay") { S.setPayStatus(id, el.value); toast("Pago actualizado ✅"); route(true); }
     else if (act === "a-due") { S.setDue(id, el.value); toast("Fecha guardada"); }
     else if (act === "a-upload") {
       const files = [...el.files]; if (!files.length) return;
@@ -261,6 +275,8 @@
     if (act === "a-claim") { S.assign(id, u.id, u.id); const o = S.order(id); if (o && o.status === "recibido") S.setStatus(id, "produccion", u.id); toast("Pedido asignado a ti"); route(true); }
     else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
+    else if (act === "a-addtier") { el.closest("form").querySelector(".tiers-edit").insertAdjacentHTML("beforeend", tierRow({ per: "único" })); }
+    else if (act === "a-rmtier") { const row = el.closest(".tier-row"); if (row.parentElement.children.length > 1) row.remove(); else toast("Debe quedar al menos una opción."); }
     else if (act === "a-tpl") { const i = el.closest(".chat").querySelector("input[name=text]"); if (i) { i.value = el.dataset.text; i.focus(); } }
     else if (act === "a-toggle-staff") { const t = S.userById(id); S.setActive(id, t.active === false); route(true); }
     else if (act === "a-del-port") { S.setList("portfolio", S.portfolio().filter((p) => p.id !== id)); route(true); }
@@ -300,7 +316,21 @@
       if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email || "") || (d.password || "").length < 8) return say("Revisa nombre, email y contraseña (mín. 8).", "err");
       const r = await S.addStaff(d); if (!r.ok) return say(r.error, "err"); toast("Miembro añadido ✅"); route(true);
     } else if (kind === "a-service") {
-      S.setService(id, { price: Math.max(0, Number(d.price) || 0), delivery: d.delivery.trim(), tagline: d.tagline.trim(), includes: d.includes.split("\n").map((x) => x.trim()).filter(Boolean) }); S.applyContent(D); toast("Servicio guardado ✅"); route(true);
+      const svcCur = D.services.find((x) => x.id === id);
+      const tiers = [...f.querySelectorAll(".tier-row")].map((r, i) => ({ id: r.dataset.tid || "t" + Date.now().toString(36) + i, title: r.querySelector(".t-title").value.trim().slice(0, 80), price: Math.min(50000, Math.max(0, Number(r.querySelector(".t-price").value) || 0)), per: r.querySelector(".t-per").value === "mes" ? "mes" : "único", desc: r.querySelector(".t-desc").value.trim().slice(0, 160), includes: r.querySelector(".t-inc").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 10), hot: r.querySelector(".t-hotc").checked })).filter((t) => t.title);
+      if (!tiers.length) return say("Añade al menos una opción con nombre.", "err");
+      let seenHot = false; tiers.forEach((t) => { if (t.hot) { if (seenHot) t.hot = false; seenHot = true; } });
+      let media = svcCur.media || null; const prevMedia = media;
+      if (d.mremove) media = null;
+      const mf = f.mfile && f.mfile.files[0];
+      if (mf) { try { if (mf.size > (S.cloud ? S.maxUpload : 3e6)) throw new Error("El archivo supera el límite."); const r = await upl(mf, "products"); media = { type: /^video\//.test(r.type) ? "video" : "image", src: S.cloud ? r.src : r.dataUrl }; } catch (e) { return say(e.message, "err"); } }
+      else if ((d.murl || "").trim()) { if (!okUrl(d.murl.trim())) return say("El enlace debe empezar por https://", "err"); const u = d.murl.trim(); media = { type: /\.(mp4|webm|mov)(\?|$)/i.test(u) ? "video" : "image", src: u }; }
+      S.setService(id, { tiers, price: Math.min(...tiers.map((t) => t.price)), delivery: d.delivery.trim(), tagline: d.tagline.trim(), includes: d.includes.split("\n").map((x) => x.trim()).filter(Boolean), media });
+      if (!S.saveOk()) { S.setService(id, { media: prevMedia }); S.applyContent(D); return say("Almacenamiento lleno (demo): usa un archivo más pequeño o un enlace.", "err"); }
+      S.applyContent(D); toast("Servicio guardado ✅"); route(true);
+    } else if (kind === "a-payinfo") {
+      S.setPaymentInfo({ holder: (d.holder || "").trim().slice(0, 120), bank: (d.bank || "").trim().slice(0, 120), iban: (d.iban || "").trim().slice(0, 60), note: (d.note || "").trim().slice(0, 300) });
+      toast("Datos de pago guardados ✅"); route(true);
     } else if (kind === "a-pack") { S.setPack(id, { price: Math.max(0, Number(d.price) || 0) }); S.applyContent(D); toast("Pack guardado ✅"); route(true); }
     else if (kind === "a-news") {
       if (!d.title.trim() || !d.body.trim()) return say("Completa título y texto.", "err");

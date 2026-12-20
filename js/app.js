@@ -27,17 +27,21 @@
   }
 
   /* ---------- piezas de UI ---------- */
+  const fromPrice = (s) => Math.min(s.price, ...((s.tiers || []).map((t) => t.price)));
+  const isRec = (o) => o.kind === "pack" || !!o.recurring;
+  const bgMedia = (m) => (m && m.src && /^(https?:\/\/|data:(image|video)\/)/i.test(m.src)
+    ? (m.type === "video" ? `<video class="bgm" src="${esc(m.src)}" autoplay muted loop playsinline></video>` : `<img class="bgm" src="${esc(m.src)}" alt="" loading="lazy">`) : "");
   const poster = (s, mini) => `
     <article class="poster ${mini ? "mini-art" : ""} reveal" style="--c1:${s.c1};--c2:${s.c2}">
-      <div class="poster-art"><span class="num">${s.n}</span><span class="cat">${esc(s.cat)}</span>
+      <div class="poster-art ${s.media && s.media.src ? "has-bg" : ""}">${bgMedia(s.media)}<span class="num">${s.n}</span><span class="cat">${esc(s.cat)}</span>
         <div class="art-wrap">${D.art[s.id]}</div>
         <h3 class="big">${esc(s.title)}</h3>
-        <div class="sticker"><small>desde</small><b>${money(s.price)}</b></div></div>
+        <div class="sticker"><small>desde</small><b>${money(fromPrice(s))}</b></div></div>
       <div class="poster-body">
         <p>${esc(s.tagline)}</p>
         <ul>${s.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="foot"><span class="eta">⏱ ${esc(s.delivery)}</span>
-        <button class="btn sm" data-action="buy" data-kind="service" data-id="${s.id}">Pedir ahora</button></div>
+        <a class="btn sm" href="#/producto/${s.id}">Ver opciones</a></div>
       </div>
     </article>`;
 
@@ -46,7 +50,7 @@
       ${p.hot ? '<span class="tag">MÁS POPULAR</span>' : ""}
       <h3>${esc(p.title)}</h3><div class="p">${money(p.price)}<small> /mes</small></div><p>${esc(p.tagline)}</p>
       <ul>${p.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
-      <button class="btn ${p.hot ? "" : "ghost"}" data-action="buy" data-kind="pack" data-id="${p.id}">Suscribirme</button>
+      <a class="btn ${p.hot ? "" : "ghost"}" href="#/producto/${p.id}">Suscribirme</a>
     </div>`;
 
   const theme = () => document.documentElement.dataset.theme || "light";
@@ -226,12 +230,13 @@
   function orderCard(o, withDemo) {
     const idx = S.STATUS.indexOf(o.status);
     return `<div class="order reveal">
-      <div class="top"><div><h3>${esc(o.title)}</h3><small>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${o.kind === "pack" ? " /mes" : ""}</small></div>
+      <div class="top"><div><h3>${esc(o.title)}</h3><small>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${isRec(o) ? " /mes" : ""}</small></div>
         <span class="badge ${o.status}">${LABEL[o.status]}</span></div>
       <div><div class="stepper">${S.STATUS.map((_, i) => `<i class="${i <= idx ? "on" : ""}"></i>`).join("")}</div>
         <div class="labels"><span>Recibido</span><span>En producción</span><span>Listo</span></div></div>
       ${o.brief ? `<small>Tu brief: ${esc(o.brief)}</small>` : ""}
-      <div class="row">${o.status === "listo" ? `<button class="btn sm" data-action="download" data-order="${esc(o.id)}">⬇ Descargar archivos</button>` : ""}
+      <small>Pago: <b>${o.payStatus === "pagado" ? "Pagado ✅" : "Pendiente" + (PAYM[o.payMethod] ? " · " + PAYM[o.payMethod] : "")}</b> · Ref. ${esc(refOf(o))}</small>
+      <div class="row">${o.payStatus !== "pagado" && o.payMethod === "transferencia" ? `<a class="btn sm ghost" href="#/panel/pagos">Datos de pago</a>` : ""}${o.status === "listo" ? `<button class="btn sm" data-action="download" data-order="${esc(o.id)}">⬇ Descargar archivos</button>` : ""}
         ${withDemo && C.DEMO_MODE && !S.hasStaff() && o.status !== "listo" ? `<button class="btn sm ghost" data-action="advance" data-order="${esc(o.id)}">Avanzar estado (demo)</button>` : ""}</div>
     </div>`;
   }
@@ -323,12 +328,13 @@
       body = `<div class="ph"><div><h2>Novedades</h2><p>Lo último de CreatiMediaPro.</p></div></div>${exNote()}
         <div class="list">${D.news.map(newsCard).join("")}</div>`;
     } else if (tab === "pagos") {
-      const total = orders.reduce((a, o) => a + o.price, 0);
+      const total = orders.reduce((a, o) => a + o.price, 0), paid = orders.filter((o) => o.payStatus === "pagado").reduce((a, o) => a + o.price, 0), hasTr = orders.some((o) => o.payMethod === "transferencia" && o.payStatus !== "pagado");
       body = `<div class="ph"><div><h2>Pagos</h2><p>Importes de tus pedidos y facturas.</p></div></div>
-        <div class="stats"><div class="stat"><b>${money(total)}</b><span>Total contratado</span></div><div class="stat"><b>${money(total)}</b><span>Pendiente de pago</span></div><div class="stat"><b>${money(0)}</b><span>Pagado</span></div></div>
+        <div class="stats"><div class="stat"><b>${money(total)}</b><span>Total contratado</span></div><div class="stat"><b>${money(total - paid)}</b><span>Pendiente de pago</span></div><div class="stat"><b>${money(paid)}</b><span>Pagado</span></div></div>
+        ${hasTr || (S.paymentInfo && (S.paymentInfo().iban || S.paymentInfo().holder)) ? `<div class="card paybox" style="margin-bottom:20px"><h3>🏦 Datos para pagar por transferencia</h3>${payInfoHtml("")}<p class="muted">Usa como concepto la referencia de tu pedido (CMP-…) y envíanos el justificante por el chat.</p></div>` : ""}
         <div class="card" style="margin-bottom:20px"><h3>💳 Pasarela de pago · próximamente</h3><p style="color:var(--mut);margin-top:6px">Aquí podrás pagar tus pedidos y packs y descargar tus facturas. Mientras tanto, te indicaremos cómo pagar por mensaje cuando tu pedido esté confirmado.</p><div class="row" style="margin-top:14px"><button class="btn" disabled>Pagar (próximamente)</button><a class="btn ghost" href="#/panel/mensajes">Preguntar por el pago</a></div></div>
         <div class="tbl"><div class="tr th"><span>Pedido</span><span>Fecha</span><span>Importe</span><span>Estado</span></div>
-          ${orders.length ? orders.map((o) => `<div class="tr"><span>${esc(o.title)}</span><span>${fdate(o.createdAt)}</span><span>${money(o.price)}${o.kind === "pack" ? "/mes" : ""}</span><span><b class="badge recibido">Pendiente</b></span></div>`).join("") : `<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay pedidos.</span></div>`}</div>`;
+          ${orders.length ? orders.map((o) => `<div class="tr"><span>${esc(o.title)}<br><small style="color:var(--mut)">Ref. ${esc(refOf(o))}</small></span><span>${fdate(o.createdAt)}</span><span>${money(o.price)}${isRec(o) ? "/mes" : ""}</span><span><b class="badge ${o.payStatus === "pagado" ? "listo" : "recibido"}">${o.payStatus === "pagado" ? "Pagado" : "Pendiente"}</b>${PAYM[o.payMethod] ? `<br><small style="color:var(--mut)">${PAYM[o.payMethod]}</small>` : ""}</span></div>`).join("") : `<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay pedidos.</span></div>`}</div>`;
     } else if (tab === "cuenta") {
       body = `<div class="ph"><div><h2>Mi cuenta</h2><p>Tus datos y preferencias.</p></div></div>
         <div class="two"><form class="f card" data-form="profile" novalidate><h3>Datos personales</h3>
@@ -405,13 +411,131 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /* ---------- productos: opciones de precio y flujo por pasos ---------- */
+  const PAYM = { pendiente: "", transferencia: "Transferencia", consultar: "A consultar", pasarela: "Pago online (próximamente)" };
+  const refOf = (o) => "CMP-" + String(o.id).slice(0, 8).toUpperCase();
+  function getProduct(id) {
+    const s = svc(id);
+    if (s) return { kind: "service", item: s, tiers: (s.tiers && s.tiers.length ? s.tiers : [{ id: "base", title: "Estándar", price: s.price, per: "único", desc: s.tagline, includes: s.includes }]) };
+    const p = pack(id);
+    if (p) return { kind: "pack", item: p, tiers: [{ id: "mensual", title: "Plan mensual", price: p.price, per: "mes", desc: p.tagline, includes: p.includes, hot: true }] };
+    return null;
+  }
+  let flow = null;
+  const saveFlow = () => { try { if (flow && !flow.done) sessionStorage.setItem("cmp.flow", JSON.stringify({ id: flow.id, tier: flow.tier, brief: flow.brief, due: flow.due, step: flow.step })); else sessionStorage.removeItem("cmp.flow"); } catch (e) {} };
+  const nextPath = () => { let n = null; try { n = sessionStorage.getItem("cmp.next"); sessionStorage.removeItem("cmp.next"); } catch (e) {} return n || "panel"; };
+  function initFlow(prod) {
+    if (flow && flow.id === prod.item.id) return;
+    let saved = null; try { saved = JSON.parse(sessionStorage.getItem("cmp.flow") || "null"); } catch (e) {}
+    if (saved && saved.id === prod.item.id && prod.tiers.some((t) => t.id === saved.tier)) flow = Object.assign({ done: null, busy: false }, saved);
+    else { const def = prod.tiers.find((t) => t.hot) || prod.tiers[0]; flow = { id: prod.item.id, tier: def.id, brief: "", due: "", step: 1, done: null, busy: false }; }
+  }
+  const payInfoHtml = (ref) => {
+    const i = (S.paymentInfo && S.paymentInfo()) || {};
+    if (!(i.iban || i.holder || i.bank || i.note)) return `<p class="muted">Aún no hemos publicado los datos de transferencia: te los enviaremos por mensaje en breve.</p>`;
+    return `<dl class="paydl">${i.holder ? `<dt>Titular</dt><dd>${esc(i.holder)}</dd>` : ""}${i.bank ? `<dt>Banco</dt><dd>${esc(i.bank)}</dd>` : ""}${i.iban ? `<dt>IBAN</dt><dd><code>${esc(i.iban)}</code></dd>` : ""}${ref ? `<dt>Concepto</dt><dd><code>${esc(ref)}</code></dd>` : ""}</dl>${i.note ? `<p class="muted">${esc(i.note)}</p>` : ""}`;
+  };
+
+  function productView(id, user) {
+    const prod = getProduct(id); if (!prod) return null;
+    initFlow(prod);
+    const it = prod.item, tier = prod.tiers.find((t) => t.id === flow.tier) || prod.tiers[0];
+    const c1 = it.c1 || "#7c4dff", c2 = it.c2 || "#ff2e93", step = flow.step, done = flow.done;
+    const STEPS = ["Elige tu opción", "Cuéntanos tu idea", "Cómo seguir"];
+    const stepper = `<ol class="fsteps">${STEPS.map((l, i) => { const n = i + 1, ok = done || step > n; return `<li class="${step === n && !done ? "on" : ""} ${ok ? "ok" : ""}"><button type="button" data-action="f-step" data-step="${n}" ${done || n >= step ? "disabled" : ""}><b>${ok ? "✓" : n}</b><span>${l}</span></button></li>`; }).join("")}</ol>`;
+    const price = (t) => `${money(t.price)}<small>${t.per === "mes" ? " /mes" : ""}</small>`;
+    let main = "";
+    if (done) {
+      const o = S.order(done.orderId), ref = o ? refOf(o) : "";
+      main = `<div class="card fdone"><div class="big-ok">✅</div><h2>${done.method === "transferencia" ? "¡Pedido creado! Falta tu transferencia" : done.method === "consultar" ? "¡Pedido creado! Te indicamos cómo pagar" : "¡Pedido reservado!"}</h2>
+        <p class="muted">${esc(o ? o.title : tier.title)} · <b>${money(tier.price)}${tier.per === "mes" ? "/mes" : ""}</b> · Ref. <code>${esc(ref)}</code></p>
+        ${done.method === "transferencia" ? `<div class="paybox"><h3>🏦 Datos para la transferencia</h3>${payInfoHtml(ref)}<p class="muted">Cuando la hagas, escríbenos por el chat con el justificante y empezamos enseguida.</p></div>` : ""}
+        ${done.method === "consultar" ? `<p>Os hemos enviado un mensaje preguntando por el mejor método de pago. Te responderemos por el chat lo antes posible.</p>` : ""}
+        ${done.method === "pasarela" ? `<p>Tu pedido queda <b>reservado</b>. El pago online estará disponible muy pronto; mientras tanto, escríbenos por el chat y te indicamos cómo pagar.</p>` : ""}
+        <div class="row" style="justify-content:center;margin-top:18px"><a class="btn" href="#/panel/servicios">Ver mi pedido</a><a class="btn ghost" href="#/panel/mensajes">💬 Hablar con el equipo</a></div></div>`;
+    } else if (step === 1) {
+      main = `<h2 class="fh">Elige la opción que mejor te encaja</h2><div class="tiers">${prod.tiers.map((t) => `
+        <button type="button" class="tier ${t.id === flow.tier ? "on" : ""} ${t.hot ? "hot" : ""}" data-action="f-tier" data-tier="${esc(t.id)}">
+          ${t.hot ? '<span class="tg">Más elegido</span>' : ""}
+          <div class="th"><b>${esc(t.title)}</b><span class="tp">${price(t)}</span></div>
+          <p>${esc(t.desc || "")}</p><ul>${(t.includes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          <span class="tsel">${t.id === flow.tier ? "✓ Seleccionada" : "Elegir esta opción"}</span></button>`).join("")}</div>
+        <div class="fnav"><span class="muted">${it.delivery ? "⏱ Entrega: " + esc(it.delivery) : ""}</span><button class="btn lg" data-action="f-next">Continuar →</button></div>`;
+    } else if (step === 2) {
+      main = `<h2 class="fh">Cuéntanos tu idea</h2><div class="card f">
+        <label>¿Qué necesitas? (nombre del proyecto, estilo, referencias…)<textarea data-flow="brief" rows="6" maxlength="1500" placeholder="Ej.: Flyer para la fiesta del sábado en Discoteca Misón, estilo neón, con el logo y la hora…">${esc(flow.brief)}</textarea></label>
+        <label>¿Para qué fecha lo necesitas? (opcional)<input type="date" data-flow="due" value="${esc(flow.due)}"></label>
+        <p class="muted">No te preocupes si no lo tienes todo claro: podrás ampliar la información por el chat.</p></div>
+        <div class="fnav"><button class="btn ghost" data-action="f-back">← Atrás</button><button class="btn lg" data-action="f-next">Continuar →</button></div>`;
+    } else {
+      const sum = `<div class="card fsum"><div><small>Tu selección</small><h3>${esc(it.title)} — ${esc(tier.title)}</h3>${flow.brief ? `<p class="muted">${esc(flow.brief.length > 160 ? flow.brief.slice(0, 160) + "…" : flow.brief)}</p>` : ""}</div><div class="tp big">${price(tier)}</div></div>`;
+      main = `<h2 class="fh">¿Cómo quieres seguir?</h2>${sum}` + (user
+        ? `<div class="methods">
+            <button type="button" class="method" data-action="f-talk" ${flow.busy ? "disabled" : ""}><span>💬</span><div><b>Hablar con vosotros primero</b><small>Abrimos el chat con tu consulta ya escrita. Sin compromiso.</small></div></button>
+            <button type="button" class="method" data-action="f-transfer" ${flow.busy ? "disabled" : ""}><span>🏦</span><div><b>Pagar por transferencia</b><small>Creamos tu pedido y te mostramos los datos para transferir.</small></div></button>
+            <button type="button" class="method" data-action="f-ask" ${flow.busy ? "disabled" : ""}><span>🧾</span><div><b>Que me indiquéis cómo pagar</b><small>Creamos tu pedido y te explicamos por mensaje los métodos de pago.</small></div></button>
+            <button type="button" class="method pri" data-action="f-buy" ${flow.busy ? "disabled" : ""}><span>🛒</span><div><b>Comprar directamente</b><small>Reserva tu pedido ahora. El pago online estará disponible muy pronto.</small></div></button></div>
+            <div class="fnav"><button class="btn ghost" data-action="f-back">← Atrás</button><span class="muted">Sin permanencia · puedes cambiar de opción hablando con nosotros</span></div>`
+        : `<div class="card authbox"><h3>Un último paso: tu cuenta</h3><p class="muted">Crea tu cuenta (o entra) para guardar tu pedido y hablar con el equipo. Tu selección se mantiene.</p>
+            <div class="row"><button class="btn" data-action="f-auth" data-mode="registro">Crear cuenta</button><button class="btn ghost" data-action="f-auth" data-mode="login">Ya tengo cuenta</button></div></div>
+            <div class="fnav"><button class="btn ghost" data-action="f-back">← Atrás</button><span></span></div>`);
+    }
+    const art = D.art[it.id] || `<div class="pk-emoji">🎁</div>`;
+    return `<div class="wrap prod"><a class="back" href="#/servicios">← Volver al catálogo</a>
+      <div class="pgrid"><section>
+        <div class="eyebrow">${esc(it.cat || (prod.kind === "pack" ? "Pack mensual" : ""))}</div><h1>${prod.kind === "pack" ? "Pack " : ""}${esc(it.title)}</h1><p class="sub">${esc(it.tagline)}</p>
+        ${stepper}<div class="fbody">${main}</div></section>
+        <aside class="pside"><div class="pv" style="--c1:${c1};--c2:${c2}"><div class="poster-art ${it.media && it.media.src ? "has-bg" : ""}">${bgMedia(it.media)}<div class="art-wrap">${art}</div><h3 class="big">${esc(it.title)}</h3></div>
+          <div class="pvs"><small>Opción elegida</small><b>${esc(tier.title)}</b><div class="tp">${price(tier)}</div>${it.delivery ? `<small>⏱ Entrega ${esc(it.delivery)}</small>` : ""}</div></div></aside></div></div>`;
+  }
+
+  function makeOrder(method) {
+    const user = S.user(), prod = getProduct(flow.id), tier = prod.tiers.find((t) => t.id === flow.tier) || prod.tiers[0];
+    const brief = [flow.brief.trim(), flow.due ? "Fecha necesaria: " + flow.due : ""].filter(Boolean).join("\n").slice(0, 1800);
+    const title = prod.kind === "pack" ? `Pack ${prod.item.title} (mensual)` : `${prod.item.title} — ${tier.title}`;
+    const o = S.createOrder(user.id, { kind: prod.kind, refId: prod.item.id, refTitle: prod.item.title, title, price: tier.price, brief, payMethod: method, payStatus: "pendiente", recurring: tier.per === "mes" });
+    notify("pedido", { email: user.email, phone: user.phone, first_name: user.name, order_id: o.id, item: title, price: tier.price, brief, pay_method: method });
+    return o;
+  }
+  function flowAction(act, t) {
+    const user = S.user();
+    if (!flow) return;
+    if (act === "f-tier") flow.tier = t.dataset.tier;
+    else if (act === "f-next") flow.step = Math.min(3, flow.step + 1);
+    else if (act === "f-back") flow.step = Math.max(1, flow.step - 1);
+    else if (act === "f-step") flow.step = Math.min(flow.step, Number(t.dataset.step));
+    else if (act === "f-auth") { try { sessionStorage.setItem("cmp.next", "producto/" + flow.id); } catch (e) {} saveFlow(); return go(t.dataset.mode); }
+    else if (user && !flow.busy && /^f-(talk|transfer|ask|buy)$/.test(act)) {
+      flow.busy = true;
+      const prod = getProduct(flow.id), tier = prod.tiers.find((x) => x.id === flow.tier) || prod.tiers[0];
+      const label = `${prod.item.title} — ${tier.title} (${money(tier.price)}${tier.per === "mes" ? "/mes" : ""})`;
+      if (act === "f-talk") {
+        const msg = `Hola, me interesa «${label}».` + (flow.brief.trim() ? `\nMi idea: ${flow.brief.trim()}` : "") + (flow.due ? `\nLo necesitaría para: ${flow.due}` : "") + "\n¿Podéis ayudarme?";
+        S.sendMessage(user.id, msg.slice(0, 1800), C.DEMO_MODE);
+        notify("mensaje", { email: user.email, phone: user.phone, first_name: user.name, message: msg });
+        flow = null; saveFlow(); return go("panel/mensajes");
+      }
+      const method = act === "f-transfer" ? "transferencia" : act === "f-ask" ? "consultar" : "pasarela";
+      const o = makeOrder(method);
+      if (act === "f-ask") S.sendMessage(user.id, `Acabo de pedir «${label}» (ref. ${refOf(o)}). ¿Qué métodos de pago aceptáis y cómo puedo pagar?`, C.DEMO_MODE);
+      flow.done = { method, orderId: o.id }; flow.busy = false; saveFlow();
+    } else return;
+    saveFlow(); route(true);
+    const el = document.querySelector(".fsteps"); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+  }
+
   /* ---------- router ---------- */
   const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto", "trabajo"];
   function route(keep) {
     const [a, b, c] = (location.hash || "#/").replace(/^#\/?/, "").split("/");
     const user = S.user();
     let html;
-    if (a === "admin") {
+    if (a !== "producto") flow = null;
+    if (a === "producto") {
+      const v = productView(b, user);
+      if (!v) { go(""); return; }
+      html = nav(user) + v + footer();
+    } else if (a === "admin") {
       if (!user || !S.isStaff(user)) { go(S.hasStaff() ? "equipo" : "equipo"); return; }
       html = window.CMP_ADMIN.render(b || "resumen", c, user);
     } else if (a === "equipo") {
@@ -454,6 +578,7 @@
     else if (act === "advance") { S.advance(t.dataset.order); route(); }
     else if (act === "download") download(t.dataset.order);
     else if (act === "theme-set") setTheme(t.dataset.theme);
+    else if (act.startsWith("f-")) flowAction(act, t);
     else if (act === "lesson") { const u = S.user(); if (u) { S.toggleLesson(u.id, t.dataset.course, t.dataset.lesson); route(true); } }
     else if (act === "cancel-call") { S.cancelCall(t.dataset.id); route(true); }
   });
@@ -483,12 +608,12 @@
         if (!r.ok) return say(r.error, "err");
         notify("registro", { first_name: d.name.trim().split(/\s+/)[0], last_name: d.name.trim().split(/\s+/).slice(1).join(" "), email: d.email, phone: d.phone });
         if (r.pending) return say("Te hemos enviado un email para confirmar tu cuenta. Confírmala y después entra.", "ok");
-        toast("¡Cuenta creada! Bienvenido 🎉"); go("panel"); route();
+        toast("¡Cuenta creada! Bienvenido 🎉"); go(nextPath()); route();
       } else if (kind === "login") {
         if (!emailOk || !d.password) return say("Introduce email y contraseña.", "err");
         const r = await S.login(d);
         if (!r.ok) return say(r.error, "err");
-        go(S.isStaff(r.user) ? "admin" : "panel"); route();
+        go(S.isStaff(r.user) ? "admin" : nextPath()); route();
       } else if (kind === "message") {
         const user = S.user(); const text = (d.text || "").trim(); if (!user || !text) return;
         S.sendMessage(user.id, text, C.DEMO_MODE);
@@ -514,6 +639,7 @@
     } finally { btn.disabled = false; }
   });
 
+  document.addEventListener("input", (e) => { const t = e.target; if (flow && t.dataset && t.dataset.flow) { flow[t.dataset.flow] = t.value; saveFlow(); } });
   document.addEventListener("pointermove", (e) => {
     const p = e.target.closest && e.target.closest(".poster"); if (!p || e.pointerType === "touch") return;
     const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;

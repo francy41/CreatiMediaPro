@@ -11,7 +11,7 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
   const ms = (s) => (s ? new Date(s).getTime() : 0);
   const isStaff = (u) => !!u && (u.role === "owner" || u.role === "worker");
-  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false });
+  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {} });
   let db = empty(), loading = null, timer = null, lastSeenWrite = {};
 
   const fail = (what) => (e) => { console.error(what, e); if (window.CMP_UI) window.CMP_UI.toast("No se pudo guardar. Reintentando…"); loadAll().then(() => S.onChange && S.onChange()); };
@@ -21,7 +21,7 @@
   /* ---- mapeos fila → objeto de las pantallas ---- */
   const mProfile = (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, company: r.company, role: r.role, active: r.active, createdAt: ms(r.created_at) });
   const mFile = (f) => ({ id: f.id, name: f.name, type: f.type, size: Number(f.size) || 0, path: f.path, ts: ms(f.created_at), dataUrl: "" });
-  const mOrder = (r) => ({ id: r.id, userId: r.user_id, kind: r.kind, refId: r.ref_id, refTitle: r.ref_title, title: r.title, price: Number(r.price), brief: r.brief, status: r.status, assignee: r.assignee, due: r.due || "", createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), deliveredAt: ms(r.delivered_at) || undefined,
+  const mOrder = (r) => ({ id: r.id, userId: r.user_id, kind: r.kind, refId: r.ref_id, refTitle: r.ref_title, title: r.title, price: Number(r.price), brief: r.brief, status: r.status, payMethod: r.pay_method, payStatus: r.pay_status, recurring: !!r.recurring, assignee: r.assignee, due: r.due || "", createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), deliveredAt: ms(r.delivered_at) || undefined,
     notes: (r.order_notes || []).map((n) => ({ id: n.id, by: n.author_id, text: n.text, ts: ms(n.created_at) })).sort((a, b) => a.ts - b.ts),
     files: (r.order_files || []).map(mFile).sort((a, b) => a.ts - b.ts) });
   const mMsg = (r) => ({ id: r.id, userId: r.user_id, from: r.from_role, by: r.by_name, authorId: r.author_id, text: r.text, files: (r.files || []).map((f) => Object.assign({ dataUrl: "" }, f)), orderId: r.order_id, read: r.read_client, rs: r.read_staff, ts: ms(r.created_at) });
@@ -82,6 +82,7 @@
           db.activity = (r[7].data || []).map((a) => ({ id: a.id, by: a.by_id, text: a.text, ts: ms(a.created_at) })).reverse();
         }
         if (db.me.role === "owner") db.invites = (r[staff ? 8 : 5].data || []).map((i) => ({ email: i.email, role: i.role, code: i.code, ts: ms(i.created_at) }));
+        const ps = await sb.from("payment_settings").select("data").eq("id", 1).maybeSingle(); db.pay = (ps.data && ps.data.data) || {};
         await signAll();
       } catch (e) { console.error("loadAll", e); }
       finally { loading = null; }
@@ -147,7 +148,7 @@
     createOrder(userId, o) {
       const order = Object.assign({ id: uuid(), userId, status: "recibido", createdAt: Date.now(), updatedAt: Date.now(), assignee: null, notes: [], files: [], due: "" }, o);
       db.orders.unshift(order);
-      run("order", sb.from("orders").insert({ id: order.id, user_id: userId, kind: order.kind, ref_id: order.refId, ref_title: order.refTitle, title: order.title, price: order.price, brief: order.brief || "" }));
+      run("order", sb.from("orders").insert({ id: order.id, user_id: userId, kind: order.kind, ref_id: order.refId, ref_title: order.refTitle, title: order.title, price: order.price, brief: order.brief || "", pay_method: order.payMethod || "pendiente", pay_status: "pendiente", recurring: !!order.recurring }));
       return order;
     },
     advance() { return null; },
@@ -203,6 +204,12 @@
       const o = S.order(id); if (!o) return; o.assignee = staffId || null; const w = S.userById(staffId);
       run("assign", sb.from("orders").update({ assignee: staffId || null, updated_at: new Date().toISOString() }).eq("id", id)); logAct(`${o.title}: asignado a ${w ? w.name : "nadie"}`);
     },
+    setPayStatus(id, status) {
+      const o = S.order(id); if (!o) return; o.payStatus = status === "pagado" ? "pagado" : "pendiente";
+      run("pay", sb.from("orders").update({ pay_status: o.payStatus, updated_at: new Date().toISOString() }).eq("id", id)); logAct(`${o.title}: pago ${o.payStatus}`);
+    },
+    paymentInfo() { return db.pay || {}; },
+    setPaymentInfo(d) { db.pay = d; run("payinfo", sb.from("payment_settings").upsert({ id: 1, data: d, updated_at: new Date().toISOString() })); },
     setDue(id, date) { const o = S.order(id); if (o) o.due = date || ""; run("due", sb.from("orders").update({ due: date || null }).eq("id", id)); },
     addNote(id, text, by) {
       const o = S.order(id); if (!o) return; const n = { id: uuid(), by, text, ts: Date.now() }; o.notes.push(n);
@@ -260,7 +267,7 @@
     /* ---- archivos ---- */
     async uploadFile(scope, file) {
       const clean = file.name.replace(/[^\w.\-]+/g, "_").slice(-80), path = `${scope}/${uuid()}-${clean}`;
-      if (scope === "portfolio") {
+      if (scope === "portfolio" || scope === "products") {
         const up = await sb.storage.from("portfolio").upload(path, file, { contentType: file.type, upsert: false });
         if (up.error) throw new Error(/mime|type/i.test(up.error.message) ? "Formato no permitido (usa JPG, PNG, WEBP, GIF, MP4 o WEBM)." : "No se pudo subir el archivo.");
         return { name: file.name, type: file.type, size: file.size, path, src: sb.storage.from("portfolio").getPublicUrl(path).data.publicUrl };
