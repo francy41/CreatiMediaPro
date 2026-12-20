@@ -35,7 +35,7 @@
     const un = S.staffUnread(), tu = S.teamUnreadAll(user.id);
     const items = NAV.filter((n) => !n[3] || user.role === "owner");
     return `${nav(user)}<div class="wrap panel adm"><aside class="side"><div class="who"><div class="av lg">${esc(ini(user.name))}</div><b>${esc(user.name)}</b><span>${ROLE[user.role]}</span></div>
-      ${items.map(([k, ic, l]) => `<a href="#/admin${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && un ? `<span class="cnt">${un}</span>` : ""}${k === "chat" && tu ? `<span class="cnt">${tu}</span>` : ""}</a>`).join("")}</aside><main>${body}</main></div>`;
+      ${items.map(([k, ic, l]) => `<a href="#/admin${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}"><i class="ni">${ic}</i><span class="nl">${l}</span>${k === "mensajes" && un ? `<span class="cnt">${un}</span>` : ""}${k === "chat" && tu ? `<span class="cnt">${tu}</span>` : ""}</a>`).join("")}</aside><main>${body}</main></div>`;
   }
 
   /* ---------- Resumen ---------- */
