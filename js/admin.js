@@ -24,7 +24,7 @@
 
   const PAYL = { pendiente: "Sin elegir todavía", transferencia: "Transferencia", consultar: "Quiere que le indiquemos cómo pagar", pasarela: "Compra directa (pasarela pendiente)" };
   const tierRow = (t) => `<div class="tier-row" data-tid="${esc(t.id || "")}"><div class="tr-top"><input class="t-title" placeholder="Nombre (ej. 4 flyers al mes)" value="${esc(t.title || "")}"><input class="t-price" type="number" min="0" step="1" placeholder="Precio" value="${t.price == null ? "" : esc(t.price)}"><select class="t-per"><option value="único" ${t.per !== "mes" ? "selected" : ""}>Pago único</option><option value="mes" ${t.per === "mes" ? "selected" : ""}>Cada mes</option></select><label class="t-hot"><input type="checkbox" class="t-hotc" ${t.hot ? "checked" : ""}> Destacada</label><button type="button" class="btn sm ghost" data-action="a-rmtier">Quitar</button></div><input class="t-desc" placeholder="Descripción corta" value="${esc(t.desc || "")}"><textarea class="t-inc" rows="3" placeholder="Qué incluye (uno por línea)">${esc((t.includes || []).join("\n"))}</textarea></div>`;
-  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
+  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
     return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
@@ -230,12 +230,73 @@
         <div class="row">${S.cloud ? "" : demos ? '<button class="btn ghost" data-action="a-clear-demo">Borrar datos de ejemplo</button>' : '<button class="btn" data-action="a-seed">Cargar datos de ejemplo</button>'}<button class="btn ghost" data-action="a-export">⬇ Exportar copia (JSON)</button>${S.cloud ? "" : '<button class="btn ghost" data-action="a-reset">Borrar todo y reiniciar</button>'}</div></div>`;
   }
 
+
+  /* ---------- GoHighLevel (solo superadmin; el token vive en el servidor) ---------- */
+  const G = { status: null, contacts: null, convs: null, opps: null, pipes: null, msgs: {}, cur: null, busy: {}, q: "", draft: {} };
+  const gload = (key, action, payload, assign) => { if (G.busy[key]) return; G.busy[key] = 1; S.ghl(action, payload).then((r) => { G.busy[key] = 0; assign(r); route(true); }); };
+  const gdate = (v) => { if (!v) return ""; const d = new Date(isNaN(v) ? v : Number(v)); return isNaN(d) ? "" : d.toLocaleString("es", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+  const gerr = (r) => `<div class="card"><b>⚠️ ${esc(r.error || "No se pudo conectar con GHL")}</b>${r.status === 401 || r.status === 403 ? '<p class="muted">El token no es válido o le faltan permisos. Revisa los permisos de la integración en GHL.</p>' : ""}<div class="row" style="margin-top:12px"><button class="btn sm" data-action="a-ghl-recheck">Reintentar</button></div></div>`;
+  const gsetup = () => `<div class="card"><h3>Conectar GoHighLevel (una sola vez)</h3>
+    <ol class="steps-l"><li>En GHL entra en <b>Ajustes → Integraciones privadas</b> y crea una integración llamada «CreatiMediaPro». Dale permisos de ver y editar en: <i>Contactos, Conversaciones, Mensajes de conversaciones, Oportunidades</i> y de ver en <i>Ubicaciones</i>. Copia el <b>token</b>.</li>
+    <li>Copia también el <b>ID de la ubicación</b> (en GHL: Ajustes → Perfil de la empresa, o en la URL tras <code>/location/</code>).</li>
+    <li>Entra en el <a href="https://supabase.com/dashboard/project/pfxshedtwcnjlnnosaqy/functions/secrets" target="_blank" rel="noopener">panel de Supabase → Edge Functions → Secrets</a> y crea dos secretos: <code>GHL_TOKEN</code> y <code>GHL_LOCATION_ID</code>.</li>
+    <li>Vuelve aquí y pulsa «Comprobar conexión».</li></ol>
+    <p class="muted">El token solo se guarda en el servidor: nunca pasa por la web ni por este chat.</p>
+    <div class="row"><button class="btn" data-action="a-ghl-recheck">Comprobar conexión</button></div></div>`;
+  function vGhl(sub) {
+    const head = `<div class="ph"><div><h2>GoHighLevel</h2><p>Tus clientes, conversaciones y oportunidades de GHL, gestionados desde aquí.</p></div></div>`;
+    if (!S.ghl) return head + `<div class="card"><p>Esta conexión funciona con el servidor real (Supabase). En modo demostración no está disponible.</p></div>`;
+    if (G.status === null) { gload("status", "status", {}, (r) => { G.status = r; }); return head + `<div class="card"><p>Comprobando la conexión…</p></div>`; }
+    const st = G.status;
+    if (!st.ok) return head + gerr(st);
+    if (!st.configured) return head + gsetup();
+    if (!st.connected) return head + gerr(st) + gsetup();
+    const cfg = st.config || {};
+    const tabs = [["", "Resumen"], ["contactos", "Contactos"], ["conversaciones", "Conversaciones"], ["oportunidades", "Oportunidades"], ["campanas", "Promociones"], ["config", "Configuración"]];
+    const nav2 = `<div class="subtabs">${tabs.map(([k, l]) => `<a href="#/admin/ghl${k ? "/" + k : ""}" class="${(sub || "") === k ? "on" : ""}">${l}</a>`).join("")}</div>`;
+    let body = "";
+    if (!sub) {
+      body = `<div class="stats"><div class="stat"><b>✅</b><span>Conectado${st.location ? " · " + esc(st.location) : ""}</span></div><div class="stat"><b>${cfg.autoSync === false ? "Off" : "On"}</b><span>Envío automático de clientes</span></div><div class="stat"><b>${cfg.pipelineId ? "Sí" : "No"}</b><span>Pedidos → oportunidades</span></div></div>
+        <div class="card"><h3>¿Qué pasa automáticamente?</h3><ul class="plain"><li>Cada cliente que se registra o inicia sesión se crea/actualiza como contacto en GHL (etiquetas <code>creatimediapro</code>, <code>cliente</code>).</li><li>Cada pedido añade la etiqueta del servicio y, si lo configuras, crea una oportunidad en tu pipeline con su importe.</li><li>Aquí puedes ver contactos, leer y responder conversaciones y lanzar promociones por etiqueta.</li></ul>
+        <div class="row" style="margin-top:12px"><button class="btn sm" data-action="a-ghl-syncall">Enviar todos los clientes a GHL ahora</button><button class="btn sm ghost" data-action="a-ghl-recheck">Comprobar conexión</button></div><div class="msg" id="ghl-msg" role="status"></div></div>`;
+    } else if (sub === "contactos") {
+      if (G.contacts === null) gload("contacts", "contacts", { query: G.q }, (r) => { G.contacts = r; });
+      const r = G.contacts;
+      body = `<form class="f row" data-form="a-ghl-search" novalidate style="margin-bottom:14px"><input name="q" placeholder="Buscar por nombre, email o teléfono" value="${esc(G.q)}" style="flex:1"><button class="btn sm" type="submit">Buscar</button></form>` +
+        (r === null ? `<div class="card"><p>Cargando contactos…</p></div>` : !r.ok ? gerr(r) : `<p class="muted">${esc(r.total)} contactos en GHL${r.contacts.length < r.total ? " (se muestran los primeros " + r.contacts.length + ")" : ""}.</p><div class="list">${r.contacts.length ? r.contacts.map((c) => `<div class="file"><span class="ic">🧑</span><div><b>${esc(c.name || "Sin nombre")}</b><br><small>${esc([c.email, c.phone].filter(Boolean).join(" · "))}</small>${c.tags.length ? `<br>${c.tags.slice(0, 6).map((t) => `<span class="tagc">${esc(t)}</span>`).join(" ")}` : ""}</div></div>`).join("") : '<div class="card"><p>No hay contactos.</p></div>'}</div>`);
+    } else if (sub === "conversaciones") {
+      if (G.convs === null) gload("convs", "conversations", {}, (r) => { G.convs = r; });
+      const r = G.convs, cur = G.cur, th = cur && G.msgs[cur.id];
+      const list = r === null ? `<p class="muted">Cargando…</p>` : !r.ok ? gerr(r) : r.conversations.length ? r.conversations.map((c) => `<button type="button" class="mrow2 ${cur && cur.id === c.id ? "on" : ""}" data-action="a-ghl-conv" data-id="${esc(c.id)}" data-contact="${esc(c.contactId)}" data-name="${esc(c.name)}"><div><b>${esc(c.name)}</b>${c.unread ? `<span class="cnt">${c.unread}</span>` : ""}<small>${esc((c.last || "").slice(0, 70))}</small></div><small>${gdate(c.date)}</small></button>`).join("") : "<p class='muted'>Sin conversaciones todavía.</p>";
+      const pane = !cur ? `<div class="card"><p class="muted">Elige una conversación para leerla y responder.</p></div>` : `<div class="card"><h3>${esc(cur.name)}</h3>
+        <div class="gthread">${!th ? "<p class='muted'>Cargando mensajes…</p>" : !th.ok ? gerr(th) : th.messages.slice().reverse().map((m) => `<div class="gmsg ${m.dir === "outbound" ? "out" : "in"}"><small>${esc(String(m.type || "").replace("TYPE_", ""))} · ${gdate(m.date)}</small><div>${esc(m.body || "(sin texto)")}</div></div>`).join("") || "<p class='muted'>Sin mensajes.</p>"}</div>
+        <form class="f" data-form="a-ghl-send" data-contact="${esc(cur.contactId)}" novalidate><div class="row"><select name="type"><option value="SMS">SMS</option><option value="WhatsApp">WhatsApp</option><option value="Email">Email</option></select></div><textarea name="message" rows="3" maxlength="1500" placeholder="Escribe tu respuesta…"></textarea><div class="row"><button class="btn sm" type="submit">Enviar desde GHL</button><button class="btn sm ghost" type="button" data-action="a-ghl-convreload">Actualizar</button></div><div class="msg" role="status"></div></form></div>`;
+      body = `<div class="ghl-conv"><div class="list">${list}</div><div>${pane}</div></div>`;
+    } else if (sub === "oportunidades") {
+      if (G.opps === null) gload("opps", "opportunities", {}, (r) => { G.opps = r; });
+      const r = G.opps;
+      body = r === null ? `<div class="card"><p>Cargando…</p></div>` : !r.ok ? gerr(r) : `<div class="tbl"><div class="tr th"><span>Oportunidad</span><span>Contacto</span><span>Importe</span><span>Estado</span></div>${r.opportunities.length ? r.opportunities.map((o) => `<div class="tr"><span>${esc(o.name)}</span><span>${esc(o.contact)}</span><span>${money(Number(o.value) || 0)}</span><span>${esc(o.status || "")}</span></div>`).join("") : '<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay oportunidades.</span></div>'}</div>`;
+    } else if (sub === "campanas") {
+      body = `<div class="card"><h3>Promociones por etiqueta</h3><p class="muted">Pon una etiqueta a todos tus clientes y deja que un <b>workflow de GHL</b> envíe la promoción (email, SMS o WhatsApp) cuando se añada esa etiqueta. Así los envíos pasan por tus reglas de GHL (consentimiento, horarios, bajas).</p>
+        <form class="f" data-form="a-ghl-tag" novalidate style="max-width:420px"><label>Etiqueta (ej. promo-navidad)<input name="tag" required maxlength="40" placeholder="promo-navidad"></label><button class="btn" type="submit">Etiquetar a todos los clientes</button><div class="msg" role="status"></div></form></div>`;
+    } else if (sub === "config") {
+      if (G.pipes === null) gload("pipes", "pipelines", {}, (r) => { G.pipes = r; });
+      const r = G.pipes, pid = G.draft.pipelineId != null ? G.draft.pipelineId : cfg.pipelineId, ps = r && r.ok ? r.pipelines : [], pipe = ps.find((p) => p.id === pid);
+      body = `<form class="f card" data-form="a-ghl-config" novalidate style="max-width:560px"><h3>Pedidos → oportunidades</h3>
+        ${r === null ? "<p class='muted'>Cargando pipelines…</p>" : !r.ok ? gerr(r) : `<label>Pipeline<select name="pipelineId" data-change="a-ghl-pipe"><option value="">— No crear oportunidades —</option>${ps.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+        <label>Etapa inicial<select name="stageId">${(pipe ? pipe.stages : []).map((x) => `<option value="${esc(x.id)}" ${x.id === cfg.stageId ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>`}
+        <label class="chk"><input type="checkbox" name="autoSync" ${cfg.autoSync === false ? "" : "checked"}> Enviar automáticamente clientes y pedidos a GHL</label>
+        <button class="btn" type="submit">Guardar</button><div class="msg" role="status"></div></form>`;
+    }
+    return head + nav2 + body;
+  }
+
   /* ---------- API pública ---------- */
   function render(tab, sub, user) {
     init();
     const owner = user.role === "owner";
-    if (["equipo", "estadisticas", "contenido", "ajustes"].includes(tab) && !owner) tab = "resumen";
-    const views = { resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
+    if (["equipo", "estadisticas", "contenido", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
+    const views = { ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
     return shell(tab, (views[tab] || views.resumen)(), user);
   }
   function setupView() {
@@ -255,6 +316,7 @@
     const id = el.dataset.id;
     if (act === "a-status") { S.setStatus(id, el.value, u.id); route(true); }
     else if (act === "a-assign") { S.assign(id, el.value, u.id); route(true); }
+    else if (act === "a-ghl-pipe") { G.draft.pipelineId = el.value; route(true); }
     else if (act === "a-pay") { S.setPayStatus(id, el.value); toast("Pago actualizado ✅"); route(true); }
     else if (act === "a-due") { S.setDue(id, el.value); toast("Fecha guardada"); }
     else if (act === "a-upload") {
@@ -269,12 +331,20 @@
     }
   }
 
+  function ghlMsgs(id) { S.ghl("messages", { conversationId: id }).then((r) => { G.msgs[id] = r; route(true); }); }
   function click(act, el) {
     init(); const u = me(); if (!u || !S.isStaff(u)) return;
     const id = el.dataset.id;
     if (act === "a-claim") { S.assign(id, u.id, u.id); const o = S.order(id); if (o && o.status === "recibido") S.setStatus(id, "produccion", u.id); toast("Pedido asignado a ti"); route(true); }
     else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
+    else if (act === "a-ghl-recheck") { G.status = null; G.contacts = G.convs = G.opps = G.pipes = null; route(true); }
+    else if (act === "a-ghl-convreload") { if (G.cur) { delete G.msgs[G.cur.id]; ghlMsgs(G.cur.id); route(true); } }
+    else if (act === "a-ghl-conv") { G.cur = { id: el.dataset.id, contactId: el.dataset.contact, name: el.dataset.name }; if (!G.msgs[G.cur.id]) ghlMsgs(G.cur.id); route(true); }
+    else if (act === "a-ghl-syncall") {
+      const m = document.getElementById("ghl-msg"); el.disabled = true; if (m) m.textContent = "Enviando clientes a GHL…";
+      S.ghl("sync_all", {}).then((r) => { el.disabled = false; if (m) { m.textContent = r.ok ? `Listo: ${r.done} clientes enviados${r.failed ? `, ${r.failed} con error` : ""}.` : (r.error || "No se pudo."); m.className = "msg " + (r.ok ? "ok" : "err"); } G.contacts = null; });
+    }
     else if (act === "a-addtier") { el.closest("form").querySelector(".tiers-edit").insertAdjacentHTML("beforeend", tierRow({ per: "único" })); }
     else if (act === "a-rmtier") { const row = el.closest(".tier-row"); if (row.parentElement.children.length > 1) row.remove(); else toast("Debe quedar al menos una opción."); }
     else if (act === "a-tpl") { const i = el.closest(".chat").querySelector("input[name=text]"); if (i) { i.value = el.dataset.text; i.focus(); } }
@@ -328,6 +398,21 @@
       S.setService(id, { tiers, price: Math.min(...tiers.map((t) => t.price)), delivery: d.delivery.trim(), tagline: d.tagline.trim(), includes: d.includes.split("\n").map((x) => x.trim()).filter(Boolean), media });
       if (!S.saveOk()) { S.setService(id, { media: prevMedia }); S.applyContent(D); return say("Almacenamiento lleno (demo): usa un archivo más pequeño o un enlace.", "err"); }
       S.applyContent(D); toast("Servicio guardado ✅"); route(true);
+    } else if (kind === "a-ghl-search") { G.q = (d.q || "").trim(); G.contacts = null; route(true);
+    } else if (kind === "a-ghl-send") {
+      const text = (d.message || "").trim(); if (!text) return say("Escribe un mensaje.", "err");
+      say("Enviando…"); const r = await S.ghl("send", { contactId: f.dataset.contact, type: d.type, message: text });
+      if (!r.ok) return say(r.error || "No se pudo enviar.", "err");
+      toast("Mensaje enviado ✅"); const id = G.cur && G.cur.id; if (id) { delete G.msgs[id]; ghlMsgs(id); } G.convs = null; route(true);
+    } else if (kind === "a-ghl-tag") {
+      const tag = (d.tag || "").trim(); if (!tag) return say("Escribe una etiqueta.", "err");
+      if (!confirm(`¿Etiquetar a TODOS los clientes con «${tag}»? Si en GHL hay un workflow con esa etiqueta, se enviará la promoción.`)) return;
+      say("Etiquetando…"); const r = await S.ghl("tag_clients", { tag });
+      say(r.ok ? `Listo: ${r.done} clientes etiquetados${r.failed ? `, ${r.failed} con error` : ""}.` : (r.error || "No se pudo."), r.ok ? "ok" : "err");
+    } else if (kind === "a-ghl-config") {
+      const r = await S.ghl("config_set", { pipelineId: d.pipelineId || "", stageId: d.pipelineId ? d.stageId || "" : "", autoSync: !!d.autoSync });
+      if (!r.ok) return say(r.error || "No se pudo guardar.", "err");
+      G.status = null; G.draft = {}; toast("Configuración guardada ✅"); route(true);
     } else if (kind === "a-payinfo") {
       S.setPaymentInfo({ holder: (d.holder || "").trim().slice(0, 120), bank: (d.bank || "").trim().slice(0, 120), iban: (d.iban || "").trim().slice(0, 60), note: (d.note || "").trim().slice(0, 300) });
       toast("Datos de pago guardados ✅"); route(true);

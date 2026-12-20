@@ -66,6 +66,14 @@ No guardes tokens ni claves privadas en este repositorio.
 - Los datos de transferencia (titular, banco, IBAN, nota) se escriben en el back office → **Ajustes** y los ve el cliente al elegir transferencia y en «Pagos». Tabla `payment_settings` (lectura para usuarios con sesión, escritura solo del dueño).
 - **Fondo de cada producto**: imagen o video (subida o enlace) por servicio; la animación se mantiene encima.
 
+## GoHighLevel dentro del superadmin
+
+- La función `ghl` (Supabase Edge Function, desplegada en el proyecto) habla con la API v2 de GHL. **El token nunca está en la web ni en el repositorio**: vive como secreto del servidor (`GHL_TOKEN` y `GHL_LOCATION_ID`, en Supabase → Edge Functions → Secrets).
+- Solo el superadmin puede usar la pestaña **GoHighLevel** (contactos, conversaciones con respuesta por SMS/WhatsApp/Email, oportunidades, promociones por etiqueta y configuración). Los clientes solo pueden sincronizar sus propios datos y pedidos.
+- Automático: registro/inicio de sesión del cliente → contacto en GHL (etiquetas `creatimediapro`, `cliente`); pedido → etiqueta del servicio y, si hay pipeline configurado, una oportunidad con el importe.
+- Las promociones masivas se hacen **por etiqueta**: un workflow de GHL con esa etiqueta envía el mensaje (respeta consentimiento y bajas).
+- Tabla `ghl_contacts` (enlace cliente ↔ contacto GHL): solo lectura para el equipo, escritura solo desde la función.
+
 ## Pendiente
 
 - Definir precios reales de servicios y packs (`js/data.js`).

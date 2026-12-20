@@ -12,7 +12,10 @@
   S.applyContent(D);
 
   /* ---------- integración GHL (webhook) ---------- */
+  /* Sincroniza al cliente con GHL a través del servidor (silencioso si GHL aún no está conectado). */
+  function ghlSync(event, extra) { try { if (S.cloud && S.ghl && S.user() && !S.isStaff(S.user())) setTimeout(() => S.ghl("sync", Object.assign({ event }, extra || {})), event === "order" ? 1800 : 0); } catch (e) {} }
   async function notify(event, data) {
+    if (event === "registro") ghlSync("register"); else if (event === "pedido" && data && data.order_id) ghlSync("order", { orderId: data.order_id });
     if (!C.WEBHOOK_URL) return false;
     try {
       await fetch(C.WEBHOOK_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
@@ -613,6 +616,7 @@
         if (!emailOk || !d.password) return say("Introduce email y contraseña.", "err");
         const r = await S.login(d);
         if (!r.ok) return say(r.error, "err");
+        if (!S.isStaff(r.user)) { try { if (!sessionStorage.getItem("cmp.gs")) { sessionStorage.setItem("cmp.gs", "1"); setTimeout(() => ghlSync("login"), 600); } } catch (e) {} }
         go(S.isStaff(r.user) ? "admin" : nextPath()); route();
       } else if (kind === "message") {
         const user = S.user(); const text = (d.text || "").trim(); if (!user || !text) return;

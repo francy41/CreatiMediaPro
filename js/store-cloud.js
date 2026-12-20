@@ -296,6 +296,14 @@
     exportJSON() { return JSON.stringify(db, (k, v) => (k === "dataUrl" ? undefined : v), 1); },
     resetAll() {}, seedDemo() { return false; }, clearDemo() {},
     saveOk() { return true; },
+    /* Función segura del servidor que habla con GoHighLevel (el token vive allí, no en la web). */
+    async ghl(action, payload) {
+      try {
+        const r = await sb.functions.invoke("ghl", { body: Object.assign({ action }, payload || {}) });
+        if (r.error) { let m = r.error.message || "Error"; try { const j = await r.error.context.json(); m = j.error || m; } catch (e) {} return { ok: false, error: m }; }
+        return r.data || { ok: false, error: "Sin respuesta" };
+      } catch (e) { return { ok: false, error: (e && e.message) || "Sin conexión" }; }
+    },
     _db() { return { users: db.profiles, content: db.content }; }, _save() {}, _reload() {}
   };
   Object.assign(S, API);
