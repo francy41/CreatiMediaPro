@@ -12,6 +12,17 @@
   S.applyContent(D);
 
   /* ---------- integración GHL (webhook) ---------- */
+  /* Afiliados: guarda ?ref=CODIGO 30 días y lo reclama cuando el cliente tiene cuenta */
+  try { const m = /[?&]ref=([A-Za-z0-9]{4,16})/.exec(location.search); if (m) { localStorage.setItem("cmp.ref", JSON.stringify({ code: m[1].toUpperCase(), ts: Date.now() })); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
+  function claimRef() {
+    try {
+      const v = JSON.parse(localStorage.getItem("cmp.ref") || "null"); if (!v) return;
+      if (Date.now() - v.ts > 30 * 864e5) return localStorage.removeItem("cmp.ref");
+      if (!S.cloud || !S.claimReferral) return;
+      setTimeout(() => { const u = S.user(); if (u && !S.isStaff(u)) S.claimReferral(v.code).then(() => localStorage.removeItem("cmp.ref")); }, 900);
+    } catch (e) {}
+  }
+  const affLink = (code) => location.origin + location.pathname + "?ref=" + code;
   /* Sincroniza al cliente con GHL a través del servidor (silencioso si GHL aún no está conectado). */
   function ghlSync(event, extra) { try { if (S.cloud && S.ghl && S.user() && !S.isStaff(S.user())) setTimeout(() => S.ghl("sync", Object.assign({ event }, extra || {})), event === "order" ? 1800 : 0); } catch (e) {} }
   async function notify(event, data) {
@@ -79,12 +90,26 @@
     <div class="fgrid">
       <div><a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a><p>Estudio creativo low cost para artistas, DJs, productoras y eventos.</p></div>
       <div><b>Servicios</b>${D.services.slice(0, 5).map((x) => `<a href="#/servicios">${esc(x.title)}</a>`).join("")}</div>
-      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a><a href="#/contacto">Contacto</a></div>
+      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a><a href="#/afiliados">Afiliados</a><a href="#/contacto">Contacto</a></div>
     </div>
     <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)} · creatimediapro.com · <a href="#/equipo">Acceso equipo</a></div></div></footer>`;
 
   /* ---------- vistas públicas ---------- */
   const bars = (n) => Array.from({ length: n }, (_, i) => `<span style="--i:${i};height:${30 + ((i * 37) % 60)}%"></span>`).join("");
+
+  function affiliatesPage(user) {
+    const cfg = S.affiliateCfg(), rate = cfg.rate, isClient = user && !S.isStaff(user);
+    const cta = isClient ? `<a class="btn lg" href="#/panel/afiliados">Ir a mi panel de afiliado</a>` : `<a class="btn lg" data-action="aff-go" href="#/registro">Crear cuenta y empezar</a><a class="btn ghost lg" href="#/login">Ya tengo cuenta</a>`;
+    return `<section class="banner aff-hero"><div class="wrap narrow center"><span class="pill">Programa de afiliados</span>
+      <h1>Recomienda y <span class="grad">gana ${rate}%</span> de cada venta</h1>
+      <p class="lead">Comparte tu enlace con artistas, DJs, locales y productoras. Cuando compren, te llevas una comisión. Sin coste, sin mínimos.</p>
+      <div class="cta" style="justify-content:center">${cta}</div></div></section>
+      <section class="s"><div class="wrap"><div class="eyebrow">Cómo funciona</div><h2>Tres pasos y a cobrar</h2>
+      <div class="aud"><div class="card reveal"><div class="ic">1️⃣</div><h3>Activa tu enlace</h3><p>Crea tu cuenta y activa el programa desde tu panel. Tu enlace personal está listo al instante.</p></div>
+        <div class="card reveal"><div class="ic">2️⃣</div><h3>Compártelo</h3><p>Por WhatsApp, redes o con tus clientes. Quien entre con tu enlace queda asociado a ti.</p></div>
+        <div class="card reveal"><div class="ic">3️⃣</div><h3>Cobra tu comisión</h3><p>Ganas un ${rate}% de cada pedido pagado de tus referidos durante sus primeros 12 meses.</p></div></div>
+      <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>La comisión se genera cuando el pedido del cliente referido está <b>pagado</b>.</li><li>No se puede usar tu propio enlace para tus compras.</li><li>Los pagos se hacen a la cuenta que indiques en tu panel.</li>${cfg.terms ? `<li>${esc(cfg.terms)}</li>` : ""}</ul></div></div></section>`;
+  }
 
   function home() {
     const names = D.services.map((s) => `<span>${esc(s.title)}</span>`).join("");
@@ -196,6 +221,8 @@
       </div>
     </div></section>
 
+    <section class="s"><div class="wrap"><div class="aff-band reveal"><div><h3>🤝 ¿Conoces artistas o locales? Gana ${S.affiliateCfg().rate}% recomendándonos</h3><p>Únete al programa de afiliados: tu enlace, tus comisiones, sin coste.</p></div><a class="btn" href="#/afiliados">Quiero ser afiliado</a></div></div></section>
+
     <section class="s" id="contacto" style="padding-top:30px"><div class="wrap narrow">
       <div class="eyebrow">Contacto</div><h2>¿Dudas? Hablemos</h2><p class="sub">Cuéntanos tu proyecto y te respondemos en minutos.</p>
       <form class="f card reveal" data-form="lead" novalidate>
@@ -281,7 +308,7 @@
     const bList = S.broadcasts ? S.broadcasts(user.id) : [], bUnread = bList.filter((b) => !b.read).length;
     const calls = S.calls(user.id);
     const upcoming = calls.filter((c) => c.status === "solicitada" && c.date >= today);
-    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["cuenta", "⚙️", "Mi cuenta"]];
+    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["afiliados", "🤝", "Afiliados"], ["cuenta", "⚙️", "Mi cuenta"]];
     let body = "";
 
     if (tab === "servicios") {
@@ -345,6 +372,22 @@
         <div class="card" style="margin-bottom:20px"><h3>💳 Pasarela de pago · próximamente</h3><p style="color:var(--mut);margin-top:6px">Aquí podrás pagar tus pedidos y packs y descargar tus facturas. Mientras tanto, te indicaremos cómo pagar por mensaje cuando tu pedido esté confirmado.</p><div class="row" style="margin-top:14px"><button class="btn" disabled>Pagar (próximamente)</button><a class="btn ghost" href="#/panel/mensajes">Preguntar por el pago</a></div></div>
         <div class="tbl"><div class="tr th"><span>Pedido</span><span>Fecha</span><span>Importe</span><span>Estado</span></div>
           ${orders.length ? orders.map((o) => `<div class="tr"><span>${esc(o.title)}<br><small style="color:var(--mut)">Ref. ${esc(refOf(o))}</small></span><span>${fdate(o.createdAt)}</span><span>${money(o.price)}${isRec(o) ? "/mes" : ""}</span><span><b class="badge ${o.payStatus === "pagado" ? "listo" : "recibido"}">${o.payStatus === "pagado" ? "Pagado" : "Pendiente"}</b>${PAYM[o.payMethod] ? `<br><small style="color:var(--mut)">${PAYM[o.payMethod]}</small>` : ""}</span></div>`).join("") : `<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay pedidos.</span></div>`}</div>`;
+    } else if (tab === "afiliados") {
+      const a = S.myAffiliate ? S.myAffiliate() : null, cfg = S.affiliateCfg();
+      if (!S.cloud) body = `<div class="ph"><div><h2>Afiliados</h2><p>Gana comisiones recomendando CreatiMediaPro.</p></div></div><div class="card"><p>El programa de afiliados funciona con el servidor real. En modo demostración no está disponible.</p></div>`;
+      else if (!a) body = `<div class="ph"><div><h2>Afiliados</h2><p>Gana comisiones recomendando CreatiMediaPro.</p></div></div>
+        <div class="card aff-pitch"><h3>Gana un ${cfg.rate}% de cada venta que nos traigas</h3><p class="muted">Activa tu enlace personal, compártelo y cobra cuando tus referidos paguen sus pedidos (durante sus primeros 12 meses).</p><div class="row" style="margin-top:14px"><button class="btn lg" data-action="aff-join">Activar mi enlace de afiliado</button><a class="btn ghost" href="#/afiliados">Ver condiciones</a></div></div>`;
+      else {
+        const link = affLink(a.code), pend = a.commissions.filter((c) => c.status === "pending").reduce((t, c) => t + Number(c.amount), 0), paid = a.commissions.filter((c) => c.status === "paid").reduce((t, c) => t + Number(c.amount), 0);
+        const stl = { pending: "Pendiente de pago", paid: "Pagada", void: "Anulada" };
+        body = `<div class="ph"><div><h2>Afiliados</h2><p>Tu comisión actual: <b>${a.rate}%</b> de cada pedido pagado de tus referidos.</p></div></div>
+          <div class="card aff-link"><small>Tu enlace personal</small><div class="linkbox"><code id="afflink">${esc(link)}</code><button class="btn sm" data-action="aff-copy" data-link="${esc(link)}">Copiar</button></div>
+            <div class="row" style="margin-top:10px"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Mira este estudio creativo para artistas y eventos: " + link)}">Compartir por WhatsApp</a></div></div>
+          <div class="stats"><div class="stat"><b>${a.referrals.length}</b><span>Referidos</span></div><div class="stat"><b>${money(pend)}</b><span>Por cobrar</span></div><div class="stat"><b>${money(paid)}</b><span>Cobrado</span></div></div>
+          <div class="two"><div class="card"><h3>Tus referidos</h3>${a.referrals.length ? a.referrals.map((r) => `<div class="tr2"><span>${esc(r.name)}</span><small>${fdate(Date.parse(r.since))} · ${r.orders} pedido${r.orders === 1 ? "" : "s"}</small></div>`).join("") : '<p class="muted">Aún no tienes referidos. Comparte tu enlace.</p>'}</div>
+            <div class="card"><h3>Tus comisiones</h3>${a.commissions.length ? a.commissions.map((c) => `<div class="tr2"><span>${esc(c.title)}</span><small>${money(Number(c.amount))} · ${stl[c.status]}</small></div>`).join("") : '<p class="muted">Aquí aparecerán cuando tus referidos paguen.</p>'}</div></div>
+          <form class="f card" data-form="aff-payout" novalidate style="max-width:560px;margin-top:16px"><h3>¿Dónde te pagamos?</h3><label>PayPal, IBAN u otro método<input name="payout" maxlength="300" value="${esc(a.payout || "")}" placeholder="Ej.: tu correo de PayPal"></label><button class="btn sm" type="submit">Guardar</button><div class="msg" role="status"></div></form>`;
+      }
     } else if (tab === "cuenta") {
       body = `<div class="ph"><div><h2>Mi cuenta</h2><p>Tus datos y preferencias.</p></div></div>
         <div class="two"><form class="f card" data-form="profile" novalidate><h3>Datos personales</h3>
@@ -557,6 +600,8 @@
     } else if (a === "equipo") {
       if (user && S.isStaff(user)) { go("admin"); return; }
       html = nav(user) + (b === "registro" || !S.hasStaff() ? window.CMP_ADMIN.setupView() : authView("login", true)) + footer();
+    } else if (a === "afiliados") {
+      html = nav(user) + affiliatesPage(user) + footer();
     } else if (a === "panel") {
       if (!user) { go("login"); return; }
       if (S.isStaff(user)) { go("admin"); return; }
@@ -593,6 +638,9 @@
     else if (act === "logout") { S.logout(); go(""); route(); }
     else if (act === "advance") { S.advance(t.dataset.order); route(); }
     else if (act === "download") download(t.dataset.order);
+    else if (act === "aff-join") { S.becomeAffiliate().then((r) => { toast(r.ok ? "¡Enlace de afiliado activado! 🤝" : "No se pudo activar."); route(true); }); }
+    else if (act === "aff-go") { try { sessionStorage.setItem("cmp.next", "panel/afiliados"); } catch (e) {} }
+    else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
     else if (act.startsWith("f-")) flowAction(act, t);
@@ -625,12 +673,13 @@
         if (!r.ok) return say(r.error, "err");
         notify("registro", { first_name: d.name.trim().split(/\s+/)[0], last_name: d.name.trim().split(/\s+/).slice(1).join(" "), email: d.email, phone: d.phone });
         if (r.pending) return say("Te hemos enviado un email para confirmar tu cuenta. Confírmala y después entra.", "ok");
-        toast("¡Cuenta creada! Bienvenido 🎉"); go(nextPath()); route();
+        claimRef(); toast("¡Cuenta creada! Bienvenido 🎉"); go(nextPath()); route();
       } else if (kind === "login") {
         if (!emailOk || !d.password) return say("Introduce email y contraseña.", "err");
         const r = await S.login(d);
         if (!r.ok) return say(r.error, "err");
         if (!S.isStaff(r.user)) { try { if (!sessionStorage.getItem("cmp.gs")) { sessionStorage.setItem("cmp.gs", "1"); setTimeout(() => ghlSync("login"), 600); } } catch (e) {} }
+        if (!S.isStaff(r.user)) claimRef();
         go(S.isStaff(r.user) ? "admin" : nextPath()); route();
       } else if (kind === "message") {
         const user = S.user(); const text = (d.text || "").trim(); if (!user || !text) return;
@@ -642,6 +691,8 @@
         S.requestCall(user.id, { date: d.date, time: d.time, topic: d.topic, notes: (d.notes || "").trim() });
         notify("llamada", { email: user.email, phone: user.phone, first_name: user.name, date: d.date, time: d.time, topic: d.topic, notes: d.notes });
         toast("Llamada solicitada 📞"); route(true);
+      } else if (kind === "aff-payout") {
+        S.setPayout((d.payout || "").trim().slice(0, 300)); say("Guardado ✅", "ok");
       } else if (kind === "profile") {
         const user = S.user(); if (!user) return;
         if (!(d.name || "").trim() || !(d.phone || "").trim()) return say("Completa nombre y teléfono.", "err");

@@ -54,6 +54,10 @@
       return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = (db.broadcasts || []).filter((b) => b.id !== id); save(); },
+    /* ---- afiliados: solo con el servidor real ---- */
+    myAffiliate() { return null; }, async becomeAffiliate() { return { ok: false }; }, async claimReferral() { return false; }, setPayout() {},
+    affiliateCfg() { return Object.assign({ rate: 20, terms: "" }, db.content.affiliate || {}); }, setAffiliateCfg(o) { db.content.affiliate = o; save(); },
+    allAffiliates() { return []; }, allCommissions() { return []; }, setCommission() {}, setAffiliate() {},
     setPayStatus(id, status) { const o = S.order(id); if (o) { o.payStatus = status === "pagado" ? "pagado" : "pendiente"; log(`${o.title}: pago ${o.payStatus}`); save(); } },
     paymentInfo() { return db.content.payment || {}; },
     setPaymentInfo(d) { db.content.payment = d; save(); },

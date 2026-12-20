@@ -11,7 +11,7 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
   const ms = (s) => (s ? new Date(s).getTime() : 0);
   const isStaff = (u) => !!u && (u.role === "owner" || u.role === "worker");
-  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {} });
+  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] } });
   let db = empty(), loading = null, timer = null, lastSeenWrite = {};
 
   const fail = (what) => (e) => { console.error(what, e); if (window.CMP_UI) window.CMP_UI.toast("No se pudo guardar. Reintentando…"); loadAll().then(() => S.onChange && S.onChange()); };
@@ -85,6 +85,8 @@
         const bq = await Promise.all([sb.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(200), sb.from("broadcast_reads").select("*")]);
         db.broadcasts = (bq[0].data || []).map((b) => ({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.cta_label, ctaUrl: b.cta_url, audience: b.audience, expires: b.expires_at ? ms(b.expires_at) : null, ts: ms(b.created_at) }));
         db.bReads = {}; (bq[1].data || []).forEach((x) => { (db.bReads[x.user_id] = db.bReads[x.user_id] || []).push(x.broadcast_id); });
+        if (staff) { const aq = await Promise.all([sb.from("affiliates").select("*"), sb.from("commissions").select("*").order("created_at", { ascending: false }), sb.from("referrals").select("*")]); db.affAll = { affiliates: aq[0].data || [], commissions: aq[1].data || [], referrals: aq[2].data || [] }; }
+        else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; }
         const ps = await sb.from("payment_settings").select("data").eq("id", 1).maybeSingle(); db.pay = (ps.data && ps.data.data) || {};
         await signAll();
       } catch (e) { console.error("loadAll", e); }
@@ -232,6 +234,23 @@
       await loadAll(); return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = db.broadcasts.filter((b) => b.id !== id); run("bdel", sb.from("broadcasts").delete().eq("id", id)); },
+    /* ---- afiliados ---- */
+    myAffiliate() { return db.aff; },
+    async becomeAffiliate() { const r = await sb.rpc("become_affiliate"); if (r.error) return { ok: false }; await loadAll(); return { ok: true, code: r.data }; },
+    async claimReferral(code) { const r = await sb.rpc("claim_referral", { ref_code: code }); return !!r.data; },
+    setPayout(info) { if (db.aff) db.aff.payout = info; run("payout", sb.rpc("set_payout_info", { info })); },
+    affiliateCfg() { return Object.assign({ rate: 20, terms: "" }, db.content.affiliate || {}); },
+    setAffiliateCfg(o) { saveContent("affiliate", o); },
+    allAffiliates() {
+      const A = db.affAll, base = S.affiliateCfg().rate;
+      return A.affiliates.map((a) => {
+        const u = S.userById(a.user_id) || {}, cs = A.commissions.filter((c) => c.affiliate_id === a.user_id), sum = (st) => cs.filter((c) => c.status === st).reduce((t, c) => t + Number(c.amount), 0);
+        return { id: a.user_id, name: u.name || "—", email: u.email || "", code: a.code, rate: a.rate == null ? base : Number(a.rate), custom: a.rate != null, active: a.active, payout: a.payout_info, refs: A.referrals.filter((r) => r.affiliate_id === a.user_id).length, pending: sum("pending"), paid: sum("paid") };
+      });
+    },
+    allCommissions() { return db.affAll.commissions.map((c) => { const o = db.orders.find((x) => x.id === c.order_id) || {}, u = S.userById(c.affiliate_id) || {}; return { id: c.id, affiliate: u.name || "—", title: o.title || "", amount: Number(c.amount), status: c.status, at: ms(c.created_at) }; }); },
+    setCommission(id, status) { const c = db.affAll.commissions.find((x) => x.id === id); if (c) c.status = status; run("com", sb.from("commissions").update({ status, paid_at: status === "paid" ? new Date().toISOString() : null }).eq("id", id)); },
+    setAffiliate(id, patch) { const a = db.affAll.affiliates.find((x) => x.user_id === id); if (a) Object.assign(a, patch); run("aff", sb.from("affiliates").update(patch).eq("user_id", id)); },
     setPayStatus(id, status) {
       const o = S.order(id); if (!o) return; o.payStatus = status === "pagado" ? "pagado" : "pendiente";
       run("pay", sb.from("orders").update({ pay_status: o.payStatus, updated_at: new Date().toISOString() }).eq("id", id)); logAct(`${o.title}: pago ${o.payStatus}`);

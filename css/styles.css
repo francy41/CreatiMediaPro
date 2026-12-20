@@ -552,3 +552,10 @@ code{background:var(--line);padding:1px 6px;border-radius:6px}
  footer{padding-bottom:84px}
 }
 @media (max-width:700px){.catf{flex-wrap:nowrap;margin-left:-4px;margin-right:-18px;padding-right:18px}}
+
+/* ===== Afiliados ===== */
+.aff-band{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:24px 28px;border-radius:26px;color:#fff;background:linear-gradient(120deg,#7c4dff,#ff2e93 60%,#ffb627);box-shadow:var(--shadow)}
+.aff-band h3{margin:0 0 4px;font-size:1.3rem}.aff-band p{margin:0;opacity:.92}.aff-band .btn{background:#fff;color:#1a0612}
+.aff-hero .wrap.center{text-align:center}.aff-hero .lead{margin-inline:auto}
+.linkbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}.linkbox code{flex:1;min-width:0;word-break:break-all;padding:10px 12px;border-radius:12px}
+.tr2{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}.tr2 small{color:var(--mut);text-align:right}
