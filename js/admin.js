@@ -1,0 +1,316 @@
+/* Back office: superadmin y trabajadores. Vistas + acciones. Usa window.CMP_UI (helpers de app.js). */
+(function () {
+  const S = window.CMP_STORE, C = window.CMP_CONFIG, D = window.CMP_DATA;
+  let esc, money, fdate, toast, go, route, theme, themeIcon;
+  const init = () => ({ esc, money, fdate, toast, go, route, theme, themeIcon } = window.CMP_UI);
+  const ini = (n) => String(n || "?").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+  const tm = (t) => new Date(t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  const dtm = (t) => new Date(t).toLocaleDateString("es", { day: "numeric", month: "short" }) + " " + tm(t);
+  const SL = { recibido: "Nuevo", produccion: "En producción", listo: "Entregado" };
+  const ROLE = { owner: "Superadmin", worker: "Trabajador" };
+  const me = () => S.user();
+  const attach = (files) => (files && files.length ? `<div class="atts">${files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : "");
+  const okUrl = (u) => /^(https?:\/\/|data:(image|video)\/)/i.test(u || "");
+  function readFile(f, max) {
+    return new Promise((res, rej) => {
+      if (f.size > max) return rej(new Error("«" + f.name + "» pesa más de " + (max / 1e6).toFixed(1) + " MB (en la demo). Con el servidor real no habrá este límite."));
+      const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type || "application/octet-stream", size: f.size, dataUrl: r.result }); r.onerror = () => rej(new Error("No se pudo leer el archivo.")); r.readAsDataURL(f);
+    });
+  }
+  const lastDays = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(Date.now() - (n - 1 - i) * 864e5); return { k: d.toISOString().slice(0, 10), l: d.toLocaleDateString("es", { weekday: "short" }).slice(0, 2) + " " + d.getDate() }; });
+  const bars = (items, fmt) => { const mx = Math.max(1, ...items.map((i) => i.v)); return `<div class="bars">${items.map((i) => `<div class="bar" title="${esc(i.l)}: ${fmt ? fmt(i.v) : i.v}"><i style="height:${Math.max(3, (i.v / mx) * 100)}%"><em>${fmt ? fmt(i.v) : i.v}</em></i><span>${esc(i.l)}</span></div>`).join("")}</div>`; };
+
+  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
+
+  function nav(user) {
+    return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
+      <div class="nav-cta"><button class="icon-btn" data-action="theme" aria-label="Cambiar tema" title="Cambiar tema">${themeIcon()}</button>
+      <a class="btn sm ghost" href="#/">Ver web</a><button class="btn sm ghost" data-action="logout">Salir</button></div></div></header>`;
+  }
+  function shell(tab, body, user) {
+    const un = S.staffUnread(), tu = S.teamUnreadAll(user.id);
+    const items = NAV.filter((n) => !n[3] || user.role === "owner");
+    return `${nav(user)}<div class="wrap panel adm"><aside class="side"><div class="who"><div class="av lg">${esc(ini(user.name))}</div><b>${esc(user.name)}</b><span>${ROLE[user.role]}</span></div>
+      ${items.map(([k, ic, l]) => `<a href="#/admin${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && un ? `<span class="cnt">${un}</span>` : ""}${k === "chat" && tu ? `<span class="cnt">${tu}</span>` : ""}</a>`).join("")}</aside><main>${body}</main></div>`;
+  }
+
+  /* ---------- Resumen ---------- */
+  function vResumen(user) {
+    const orders = S.allOrders(), owner = user.role === "owner";
+    const nuevos = orders.filter((o) => o.status === "recibido"), prod = orders.filter((o) => o.status === "produccion"), done = orders.filter((o) => o.status === "listo");
+    const unassigned = orders.filter((o) => !o.assignee && o.status !== "listo");
+    const myOpen = orders.filter((o) => o.assignee === user.id && o.status !== "listo").sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+    const days = lastDays(7), cnt = {}; orders.forEach((o) => { const k = new Date(o.createdAt).toISOString().slice(0, 10); cnt[k] = (cnt[k] || 0) + 1; });
+    const today = new Date().toISOString().slice(0, 10);
+    const stats = owner
+      ? [[money(orders.reduce((a, o) => a + o.price, 0)), "Ventas registradas"], [nuevos.length, "Pedidos nuevos"], [prod.length, "En producción"], [done.length, "Entregados"], [S.clients().length, "Clientes"], [S.staffUnread(), "Mensajes sin leer"]]
+      : [[myOpen.length, "Mis pendientes"], [unassigned.length, "Sin asignar"], [done.filter((o) => o.assignee === user.id).length, "Entregados por mí"], [S.staffUnread(), "Mensajes sin leer"]];
+    const row = (o) => `<a class="mrow2" href="#/admin/pedidos/${o.id}"><div><b>${esc(o.title)}</b><small>${esc((S.userById(o.userId) || {}).name || "—")} · ${fdate(o.createdAt)}</small></div><span class="${o.due && o.due < today && o.status !== "listo" ? "late" : ""}">${o.due ? "Entrega " + esc(o.due.slice(5)) : ""}</span></a>`;
+    return `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>${owner ? "Así va el negocio hoy." : "Esto es lo que tienes por hacer."}</p></div><a class="btn sm" href="#/admin/pedidos">Ir a pedidos</a></div>
+      <div class="stats">${stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+      <div class="two"><div class="card"><h3>Pedidos de los últimos 7 días</h3>${bars(days.map((d) => ({ l: d.l, v: cnt[d.k] || 0 })))}</div>
+        <div class="card"><h3>Actividad reciente</h3><div class="feed">${S.activity(8).map((a) => `<div><span>${dtm(a.ts)}</span> ${esc(a.text)}${a.by ? ` <small>· ${esc((S.userById(a.by) || {}).name || "")}</small>` : ""}</div>`).join("") || '<small style="color:var(--mut)">Sin actividad todavía.</small>'}</div></div></div>
+      <div class="two" style="margin-top:20px"><div><h3 class="shop-h" style="margin-top:0">Mi trabajo pendiente</h3><div class="list">${myOpen.length ? myOpen.slice(0, 6).map(row).join("") : '<div class="empty">No tienes trabajo asignado.</div>'}</div></div>
+        <div><h3 class="shop-h" style="margin-top:0">Sin asignar</h3><div class="list">${unassigned.length ? unassigned.slice(0, 6).map((o) => `<div class="mrow2">${row(o).replace("<a ", "<a style='flex:1' ")}<button class="btn sm" data-action="a-claim" data-id="${o.id}">Asignarme</button></div>`).join("") : '<div class="empty">Todo está asignado 🎉</div>'}</div></div></div>`;
+  }
+
+  /* ---------- Pedidos ---------- */
+  function vPedidos(user, sub) {
+    if (sub && S.order(sub)) return vPedido(user, S.order(sub));
+    const f = sub === "mios" || sub === "sin-asignar" ? sub : "todos";
+    let list = S.allOrders(); if (f === "mios") list = list.filter((o) => o.assignee === user.id); if (f === "sin-asignar") list = list.filter((o) => !o.assignee);
+    const today = new Date().toISOString().slice(0, 10);
+    const card = (o) => { const w = S.userById(o.assignee); return `<a class="kcard" href="#/admin/pedidos/${o.id}"><b>${esc(o.title)}</b><small>${esc((S.userById(o.userId) || {}).name || "—")}</small><div class="kmeta"><span>${fdate(o.createdAt)}</span>${o.due ? `<span class="${o.due < today && o.status !== "listo" ? "late" : ""}">⏱ ${esc(o.due.slice(5))}</span>` : ""}${w ? `<span class="av" title="${esc(w.name)}">${esc(ini(w.name))}</span>` : '<span class="muted">Sin asignar</span>'}</div></a>`; };
+    const chip = (k, l) => `<a class="chip-f ${f === k ? "on" : ""}" href="#/admin/pedidos${k === "todos" ? "" : "/" + k}">${l}</a>`;
+    return `<div class="ph"><div><h2>Pedidos</h2><p>Tablero de trabajo del equipo.</p></div></div>
+      <div class="chips-f">${chip("todos", "Todos")}${chip("mios", "Míos")}${chip("sin-asignar", "Sin asignar")}</div>
+      <div class="kanban">${["recibido", "produccion", "listo"].map((s) => { const l = list.filter((o) => o.status === s); return `<section class="kcol"><h3>${SL[s]} <b>${l.length}</b></h3>${l.length ? l.map(card).join("") : '<div class="kempty">Vacío</div>'}</section>`; }).join("")}</div>`;
+  }
+
+  function vPedido(user, o) {
+    const c = S.userById(o.userId) || { name: "—", email: "", phone: "" };
+    const msgs = S.messages(o.userId).slice(-6);
+    return `<div class="ph"><div><a class="back" href="#/admin/pedidos">← Pedidos</a><h2>${esc(o.title)}</h2><p>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${o.kind === "pack" ? "/mes" : ""}</p></div><span class="badge ${o.status}">${SL[o.status]}</span></div>
+      <div class="two">
+        <div class="stack-v">
+          <div class="card"><h3>Cliente</h3><p><b>${esc(c.name)}</b>${c.company ? " · " + esc(c.company) : ""}</p><small style="color:var(--mut)">${esc(c.email)}${c.phone ? " · " + esc(c.phone) : ""}</small><div class="row" style="margin-top:12px"><a class="btn sm ghost" href="#/admin/mensajes/${c.id}">💬 Abrir chat</a></div></div>
+          <div class="card"><h3>Brief del cliente</h3><p style="color:var(--mut)">${o.brief ? esc(o.brief) : "Sin brief."}</p></div>
+          <div class="card f"><h3>Gestión</h3>
+            <label>Estado<select data-change="a-status" data-id="${o.id}">${["recibido", "produccion", "listo"].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${SL[s]}</option>`).join("")}</select></label>
+            <label>Responsable<select data-change="a-assign" data-id="${o.id}"><option value="">Sin asignar</option>${S.staff().filter((u) => u.active !== false).map((u) => `<option value="${u.id}" ${o.assignee === u.id ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select></label>
+            <label>Fecha de entrega<input type="date" value="${esc(o.due || "")}" data-change="a-due" data-id="${o.id}"></label></div>
+          <div class="card"><h3>Notas internas</h3><small style="color:var(--mut)">Solo las ve el equipo.</small>
+            <div class="feed" style="margin:10px 0">${(o.notes || []).map((n) => `<div><span>${dtm(n.ts)}</span> <b>${esc((S.userById(n.by) || {}).name || "")}</b>: ${esc(n.text)}</div>`).join("") || '<small style="color:var(--mut)">Sin notas.</small>'}</div>
+            <form class="chat-in" data-form="a-note" data-id="${o.id}" novalidate><input name="text" placeholder="Añadir nota…" autocomplete="off"><button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form></div>
+        </div>
+        <div class="stack-v">
+          <div class="card"><h3>Entregables</h3>
+            <div class="list" style="margin:10px 0">${(o.files || []).map((f) => `<div class="file"><span class="ic">${/^image\//.test(f.type) ? "🖼️" : /^video\//.test(f.type) ? "🎞️" : /^audio\//.test(f.type) ? "🎵" : "📄"}</span><div><b>${esc(f.name)}</b><br><small>${(f.size / 1024).toFixed(0)} KB</small></div><button class="btn sm ghost" data-action="a-rmfile" data-id="${o.id}" data-file="${f.id}">Quitar</button></div>`).join("") || '<small style="color:var(--mut)">Aún no hay archivos.</small>'}</div>
+            <label class="upl">⬆ Subir archivos (flyer, audio, video, PDF…)<input type="file" multiple data-change="a-upload" data-id="${o.id}"></label>
+            <small style="color:var(--mut);display:block;margin-top:6px">Demo: máx. 1,5 MB por archivo. Con el servidor real, sin este límite.</small>
+            ${o.status === "listo" ? '<div class="demo-note" style="margin-top:12px">Pedido entregado. El cliente ya puede descargar estos archivos.</div>' : `<label style="margin-top:14px">Mensaje para el cliente (opcional)<textarea id="dmsg" rows="2" placeholder="Aquí tienes tu flyer. ¡Dime si cambiamos algo!"></textarea></label><button class="btn" style="margin-top:10px;width:100%" data-action="a-deliver" data-id="${o.id}">🚀 Entregar al cliente</button>`}</div>
+          <div class="card"><h3>Conversación con ${esc(c.name.split(" ")[0])}</h3>
+            <div class="chat-log mini">${msgs.map((m) => `<div class="bub ${m.from === "team" ? "me" : "team"}"><small>${m.from === "team" ? esc(m.by || "Equipo") : esc(c.name)} · ${dtm(m.ts)}</small><p>${esc(m.text)}</p>${attach(m.files)}</div>`).join("") || '<small style="color:var(--mut)">Sin mensajes.</small>'}</div>
+            <form class="chat-in" data-form="a-msg" data-user="${c.id}" data-order="${o.id}" novalidate><input name="text" placeholder="Escribir al cliente…" autocomplete="off"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div>
+        </div></div>`;
+  }
+
+  /* ---------- Chat con clientes ---------- */
+  const TPL = ["Tu pedido ya está en producción 🎨", "¿Puedes darnos más detalles o referencias?", "Te lo enviamos hoy mismo ✅", "¿Te gustaría cambiar algo?"];
+  function vMensajes(user, sub) {
+    const th = S.threads(), cur = sub && S.userById(sub) ? sub : (th[0] && th[0].userId);
+    if (cur) S.markReadStaff(cur);
+    const c = cur && S.userById(cur), msgs = cur ? S.messages(cur) : [];
+    return `<div class="ph"><div><h2>Chat con clientes</h2><p>Habla con tus compradores y envíales los trabajos.</p></div></div>
+      <div class="inbox"><div class="threads">${th.length ? th.map((t) => { const u = S.userById(t.userId); return `<a class="thread ${t.userId === cur ? "on" : ""}" href="#/admin/mensajes/${t.userId}"><span class="av">${esc(ini(u.name))}</span><div><b>${esc(u.name)}</b><small>${esc(t.last.text || (t.last.files && t.last.files.length ? "📎 Archivo" : ""))}</small></div>${t.userId !== cur && t.unread ? `<span class="cnt">${t.unread}</span>` : ""}</a>`; }).join("") : '<div class="empty" style="margin:12px">Aún no hay conversaciones.</div>'}</div>
+      <div class="chat">${c ? `<div class="chat-head"><div><b>${esc(c.name)}</b><small>${esc(c.company || c.email)}</small></div><a class="btn sm ghost" href="#/admin/clientes/${c.id}">Ver cliente</a></div>
+        <div class="chat-log" id="chatlog">${msgs.map((m) => `<div class="bub ${m.from === "team" ? "me" : "team"}"><small>${m.from === "team" ? esc(m.by || "Equipo") : esc(c.name)} · ${dtm(m.ts)}</small><p>${esc(m.text)}</p>${attach(m.files)}</div>`).join("")}</div>
+        <div class="tpls">${TPL.map((t) => `<button type="button" class="tpl" data-action="a-tpl" data-text="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+        <form class="chat-in" data-form="a-msg" data-user="${c.id}" novalidate><label class="clip" title="Adjuntar archivo">📎<input type="file" name="file"></label><input name="text" placeholder="Escribe un mensaje o adjunta un flyer…" autocomplete="off"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form>` : '<div class="empty" style="margin:20px">Selecciona una conversación.</div>'}</div></div>`;
+  }
+
+  /* ---------- Chat del equipo ---------- */
+  const chName = (ch, uid) => ch === "general" ? "# General" : "💬 " + ((S.userById(ch.split(":").filter((x) => x !== "dm" && x !== uid)[0]) || {}).name || "?");
+  function vChat(user, sub) {
+    const chs = S.channels(user.id), cur = sub && chs.includes(sub) ? sub : "general";
+    S.teamSeen(user.id, cur);
+    const msgs = S.teamMsgs(cur);
+    return `<div class="ph"><div><h2>Chat del equipo</h2><p>Comunicación interna entre trabajadores. Los clientes no ven esto.</p></div></div>
+      <div class="inbox"><div class="threads">${chs.map((ch) => { const n = ch === cur ? 0 : S.teamUnread(user.id, ch); return `<a class="thread ${ch === cur ? "on" : ""}" href="#/admin/chat/${ch}"><span class="av">${ch === "general" ? "#" : esc(ini(chName(ch, user.id).slice(3)))}</span><div><b>${esc(chName(ch, user.id))}</b></div>${n ? `<span class="cnt">${n}</span>` : ""}</a>`; }).join("")}</div>
+      <div class="chat"><div class="chat-head"><div><b>${esc(chName(cur, user.id))}</b></div></div>
+        <div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => { const u = S.userById(m.from) || { name: "?" }; return `<div class="bub ${m.from === user.id ? "me" : "team"}"><small>${esc(u.name)} · ${dtm(m.ts)}</small><p>${esc(m.text)}</p>${attach(m.files)}</div>`; }).join("") : '<div class="empty" style="margin:20px">Aún no hay mensajes. Rompe el hielo 👋</div>'}</div>
+        <form class="chat-in" data-form="a-team" data-ch="${esc(cur)}" novalidate><label class="clip" title="Adjuntar archivo">📎<input type="file" name="file"></label><input name="text" placeholder="Mensaje al equipo…" autocomplete="off"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div></div>`;
+  }
+
+  /* ---------- Clientes ---------- */
+  function vClientes(user, sub) {
+    const cl = S.clients(), orders = S.allOrders(), sum = (id) => orders.filter((o) => o.userId === id);
+    if (sub && S.userById(sub)) {
+      const c = S.userById(sub), os = sum(c.id);
+      return `<div class="ph"><div><a class="back" href="#/admin/clientes">← Clientes</a><h2>${esc(c.name)}</h2><p>${esc(c.company || "")} ${esc(c.email)} ${c.phone ? "· " + esc(c.phone) : ""}</p></div><a class="btn sm" href="#/admin/mensajes/${c.id}">💬 Abrir chat</a></div>
+        <div class="stats"><div class="stat"><b>${os.length}</b><span>Pedidos</span></div><div class="stat"><b>${money(os.reduce((a, o) => a + o.price, 0))}</b><span>Total comprado</span></div><div class="stat"><b>${fdate(c.createdAt)}</b><span>Cliente desde</span></div></div>
+        <div class="list">${os.length ? os.map((o) => `<a class="mrow2" href="#/admin/pedidos/${o.id}"><div><b>${esc(o.title)}</b><small>${fdate(o.createdAt)} · ${money(o.price)}</small></div><span class="badge ${o.status}">${SL[o.status]}</span></a>`).join("") : '<div class="empty">Sin pedidos.</div>'}</div>`;
+    }
+    return `<div class="ph"><div><h2>Clientes</h2><p>${cl.length} en total.</p></div></div>
+      <div class="tbl t5"><div class="tr th"><span>Cliente</span><span>Email</span><span>Pedidos</span><span>Total</span><span>Desde</span></div>
+      ${cl.length ? cl.map((c) => { const os = sum(c.id); return `<a class="tr" href="#/admin/clientes/${c.id}"><span><b>${esc(c.name)}</b>${c.company ? `<br><small style="color:var(--mut)">${esc(c.company)}</small>` : ""}</span><span>${esc(c.email)}</span><span>${os.length}</span><span>${money(os.reduce((a, o) => a + o.price, 0))}</span><span>${fdate(c.createdAt)}</span></a>`; }).join("") : '<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay clientes. Se registran desde la web.</span></div>'}</div>`;
+  }
+
+  /* ---------- Equipo (superadmin) ---------- */
+  function vEquipo() {
+    const orders = S.allOrders();
+    return `<div class="ph"><div><h2>Equipo</h2><p>Gestiona a tus trabajadores y sus accesos.</p></div></div>
+      <div class="two"><div class="list">${S.staff().map((u) => { const mine = orders.filter((o) => o.assignee === u.id); return `<div class="order"><div class="top"><div class="who2"><span class="av lg">${esc(ini(u.name))}</span><div><h3>${esc(u.name)}</h3><small>${esc(u.email)}</small></div></div><span class="badge ${u.role === "owner" ? "listo" : "recibido"}">${ROLE[u.role]}</span></div>
+          <small>${mine.filter((o) => o.status !== "listo").length} en curso · ${mine.filter((o) => o.status === "listo").length} entregados ${u.active === false ? "· <b>Desactivado</b>" : ""}</small>
+          ${u.role !== "owner" ? `<div class="row"><button class="btn sm ghost" data-action="a-toggle-staff" data-id="${u.id}">${u.active === false ? "Reactivar" : "Desactivar"}</button></div>` : ""}</div>`; }).join("")}</div>
+        <form class="f card" data-form="a-addstaff" novalidate><h3>Añadir miembro</h3>
+          <label>Nombre<input name="name" required></label><label>Email<input name="email" type="email" required></label>
+          <label>Contraseña inicial (mín. 8)<input name="password" type="password" autocomplete="new-password" required></label>
+          <label>Rol<select name="role"><option value="worker">Trabajador</option><option value="owner">Superadmin</option></select></label>
+          <button class="btn" type="submit">Crear acceso</button><div class="msg" role="status"></div>
+          <small style="color:var(--mut)">Entra desde «Acceso equipo» (pie de la web) con ese email y contraseña.</small></form></div>`;
+  }
+
+  /* ---------- Estadísticas (superadmin) ---------- */
+  function vStats() {
+    const orders = S.allOrders(), done = orders.filter((o) => o.status === "listo"), rev = orders.reduce((a, o) => a + o.price, 0);
+    const avg = done.length ? done.reduce((a, o) => a + ((o.deliveredAt || o.updatedAt) - o.createdAt) / 864e5, 0) / done.length : 0;
+    const days = lastDays(14), cnt = {}; orders.forEach((o) => { const k = new Date(o.createdAt).toISOString().slice(0, 10); cnt[k] = (cnt[k] || 0) + 1; });
+    const bySvc = D.services.map((s) => ({ l: s.title.split(" ")[0], v: orders.filter((o) => o.refId === s.id).reduce((a, o) => a + o.price, 0) }));
+    const cntSvc = D.services.map((s) => ({ l: s.title.split(" ")[0], v: orders.filter((o) => o.refId === s.id).length }));
+    return `<div class="ph"><div><h2>Estadísticas</h2><p>Rendimiento del negocio y del equipo.</p></div></div>
+      <div class="stats"><div class="stat"><b>${money(rev)}</b><span>Ventas registradas</span></div><div class="stat"><b>${orders.length ? money(Math.round(rev / orders.length)) : money(0)}</b><span>Ticket medio</span></div><div class="stat"><b>${done.length}</b><span>Entregados</span></div><div class="stat"><b>${avg ? avg.toFixed(1) + " d" : "—"}</b><span>Tiempo medio de entrega</span></div><div class="stat"><b>${orders.length ? Math.round((done.length / orders.length) * 100) : 0}%</b><span>Tasa de entrega</span></div><div class="stat"><b>${S.clients().length}</b><span>Clientes</span></div></div>
+      <div class="two"><div class="card"><h3>Pedidos · últimos 14 días</h3>${bars(days.map((d) => ({ l: d.l, v: cnt[d.k] || 0 })))}</div><div class="card"><h3>Ventas por servicio</h3>${bars(bySvc, money)}</div></div>
+      <div class="two" style="margin-top:20px"><div class="card"><h3>Pedidos por servicio</h3>${bars(cntSvc)}</div>
+      <div class="tbl t4" style="align-self:start"><div class="tr th"><span>Trabajador</span><span>Asignados</span><span>En curso</span><span>Entregados</span></div>${S.staff().map((u) => { const m = orders.filter((o) => o.assignee === u.id); return `<div class="tr"><span><b>${esc(u.name)}</b></span><span>${m.length}</span><span>${m.filter((o) => o.status !== "listo").length}</span><span>${m.filter((o) => o.status === "listo").length}</span></div>`; }).join("")}</div></div>
+      <p style="color:var(--mut);margin-top:16px;font-size:.85rem">Importes = suma de pedidos registrados. Aún no hay cobros reales (pasarela pendiente).</p>`;
+  }
+
+  /* ---------- Contenido y catálogo (superadmin) ---------- */
+  function vContenido() {
+    const port = S.portfolio();
+    return `<div class="ph"><div><h2>Contenido y catálogo</h2><p>Edita lo que ven tus clientes en la web.</p></div></div>
+      <h3 class="shop-h" style="margin-top:0">🖼️ Muestras de la portada</h3>
+      <div class="two"><form class="f card" data-form="a-portfolio" novalidate><h3>Añadir muestra</h3>
+        <label>Título<input name="title" required></label>
+        <label>Servicio<select name="tag">${D.services.map((s) => `<option>${esc(s.title)}</option>`).join("")}</select></label>
+        <label>Subir imagen o video<input type="file" name="file" accept="image/*,video/*"></label>
+        <label>…o pegar enlace (https://…) a imagen o video<input name="url" placeholder="https://"></label>
+        <small style="color:var(--mut)">Demo: archivos de hasta 3 MB. Con el servidor real, sin límite.</small>
+        <button class="btn" type="submit">Añadir a la portada</button><div class="msg" role="status"></div></form>
+        <div class="gal">${port.length ? port.map((p) => `<div class="gitem">${p.type === "video" ? `<video src="${esc(p.src)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="${esc(p.title)}">`}<div><b>${esc(p.title)}</b><small>${esc(p.tag)}</small></div><button class="btn sm ghost" data-action="a-del-port" data-id="${p.id}">Eliminar</button></div>`).join("") : '<div class="empty">Aún no hay muestras. Aparecerán en la portada como «Nuestro trabajo».</div>'}</div></div>
+      <h3 class="shop-h">🛍️ Servicios</h3>
+      <div class="svc-grid">${D.services.map((s) => `<form class="f card" data-form="a-service" data-id="${s.id}" novalidate><h3>${esc(s.title)}</h3>
+        <label>Precio desde (${C.CURRENCY})<input name="price" type="number" min="0" step="1" value="${s.price}"></label>
+        <label>Plazo de entrega<input name="delivery" value="${esc(s.delivery)}"></label>
+        <label>Frase<input name="tagline" value="${esc(s.tagline)}"></label>
+        <label>Incluye (uno por línea)<textarea name="includes" rows="3">${esc(s.includes.join("\n"))}</textarea></label>
+        <button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form>`).join("")}</div>
+      <h3 class="shop-h">📦 Packs mensuales</h3>
+      <div class="svc-grid">${D.packs.map((p) => `<form class="f card" data-form="a-pack" data-id="${p.id}" novalidate><h3>${esc(p.title)}</h3><label>Precio al mes (${C.CURRENCY})<input name="price" type="number" min="0" step="1" value="${p.price}"></label><button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form>`).join("")}</div>
+      <h3 class="shop-h">📰 Novedades</h3>
+      <div class="two"><form class="f card" data-form="a-news" novalidate><h3>Publicar novedad</h3><label>Etiqueta<select name="tag"><option>Novedad</option><option>Formación</option><option>Servicio</option><option>Promo</option></select></label><label>Título<input name="title" required></label><label>Texto<textarea name="body" rows="3" required></textarea></label><button class="btn" type="submit">Publicar</button><div class="msg"></div></form>
+        <div class="list">${D.news.map((n) => `<div class="file"><div><b>${esc(n.title)}</b><br><small>${esc(n.tag)} · ${fdate(n.date)}${n.example ? " · ejemplo" : ""}</small></div><button class="btn sm ghost" data-action="a-del-news" data-id="${n.id}">Eliminar</button></div>`).join("")}</div></div>
+      <h3 class="shop-h">🎓 Cursos</h3>
+      <div class="two"><form class="f card" data-form="a-course" novalidate><h3>Nuevo curso</h3><label>Título<input name="title" required></label><label>Descripción<input name="desc"></label><label>Nivel<select name="level"><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select></label>
+        <label>Clases (una por línea: título | minutos | resumen)<textarea name="lessons" rows="4" placeholder="Introducción | 8 | Qué vas a aprender"></textarea></label><button class="btn" type="submit">Crear curso</button><div class="msg"></div></form>
+        <div class="list">${D.courses.map((c) => `<div class="file"><div><b>${esc(c.title)}</b><br><small>${c.lessons.length} clases · ${esc(c.level)}${c.example ? " · ejemplo" : ""}</small></div><button class="btn sm ghost" data-action="a-del-course" data-id="${c.id}">Eliminar</button></div>`).join("")}</div></div>`;
+  }
+
+  /* ---------- Ajustes y conexiones (superadmin) ---------- */
+  function vAjustes() {
+    const st = (ok, t) => `<span class="badge ${ok ? "listo" : "recibido"}">${ok ? "Conectado" : t || "Pendiente"}</span>`;
+    const demos = S._db().users.some((u) => u.demo);
+    return `<div class="ph"><div><h2>Ajustes y conexiones</h2><p>Estado de las integraciones del negocio.</p></div></div>
+      <div class="list">
+        <div class="file"><span class="ic">🔗</span><div><b>GoHighLevel · webhook</b><br><small>Recibe leads, registros, pedidos, mensajes y llamadas (js/config.js → WEBHOOK_URL)</small></div>${st(!!C.WEBHOOK_URL)}</div>
+        <div class="file"><span class="ic">🤖</span><div><b>GoHighLevel · Studio IA (chat widget)</b><br><small>CHAT_WIDGET_ID en js/config.js</small></div>${st(!!C.CHAT_WIDGET_ID)}</div>
+        <div class="file"><span class="ic">🌐</span><div><b>Hosting · Vercel</b><br><small>Despliegue automático desde GitHub. Dominio propio pendiente.</small></div>${st(true)}</div>
+        <div class="file"><span class="ic">🗄️</span><div><b>Base de datos y cuentas</b><br><small>Ahora en el navegador (demo). Siguiente paso: servidor real (Supabase).</small></div>${st(false, "Demo")}</div>
+        <div class="file"><span class="ic">💳</span><div><b>Pasarela de pago</b><br><small>Pendiente de elegir proveedor.</small></div>${st(false)}</div>
+      </div>
+      <h3 class="shop-h">Datos</h3>
+      <div class="card"><p style="color:var(--mut);margin-bottom:14px">Todo está guardado solo en este navegador. Exporta una copia si quieres conservarlo.</p>
+        <div class="row">${demos ? '<button class="btn ghost" data-action="a-clear-demo">Borrar datos de ejemplo</button>' : '<button class="btn" data-action="a-seed">Cargar datos de ejemplo</button>'}<button class="btn ghost" data-action="a-export">⬇ Exportar copia (JSON)</button><button class="btn ghost" data-action="a-reset">Borrar todo y reiniciar</button></div></div>`;
+  }
+
+  /* ---------- API pública ---------- */
+  function render(tab, sub, user) {
+    init();
+    const owner = user.role === "owner";
+    if (["equipo", "estadisticas", "contenido", "ajustes"].includes(tab) && !owner) tab = "resumen";
+    const views = { resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
+    return shell(tab, (views[tab] || views.resumen)(), user);
+  }
+  function setupView() {
+    init();
+    return `<div class="wrap auth"><div class="narrow"><div class="eyebrow">Primer acceso</div><h2>Crea el superadmin</h2><p class="sub">Será la cuenta principal del equipo. Después podrás añadir trabajadores.</p>
+      ${C.DEMO_MODE ? '<div class="demo-note">Modo demostración: este acceso vive solo en este navegador y no es seguro. Con el servidor real el acceso del equipo estará protegido.</div>' : ""}
+      <form class="f card" data-form="a-setup" novalidate><label>Nombre<input name="name" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Contraseña (mín. 8)<input name="password" type="password" required autocomplete="new-password"></label><button class="btn" type="submit">Crear superadmin</button><div class="msg" role="status"></div></form></div></div>`;
+  }
+
+  async function change(act, el) {
+    init(); const u = me(); if (!u || !S.isStaff(u)) return;
+    const id = el.dataset.id;
+    if (act === "a-status") { S.setStatus(id, el.value, u.id); route(true); }
+    else if (act === "a-assign") { S.assign(id, el.value, u.id); route(true); }
+    else if (act === "a-due") { S.setDue(id, el.value); toast("Fecha guardada"); }
+    else if (act === "a-upload") {
+      const files = [...el.files]; if (!files.length) return;
+      try { const read = await Promise.all(files.map((f) => readFile(f, 1.5e6))); S.addFiles(id, read);
+        if (!S.saveOk()) { read.forEach((f) => 0); const o = S.order(id); o.files = o.files.slice(0, o.files.length - read.length); toast("Almacenamiento lleno: usa archivos más pequeños (demo)."); }
+        else toast(read.length + " archivo(s) subido(s)");
+      } catch (e) { toast(e.message); }
+      route(true);
+    }
+  }
+
+  function click(act, el) {
+    init(); const u = me(); if (!u || !S.isStaff(u)) return;
+    const id = el.dataset.id;
+    if (act === "a-claim") { S.assign(id, u.id, u.id); const o = S.order(id); if (o && o.status === "recibido") S.setStatus(id, "produccion", u.id); toast("Pedido asignado a ti"); route(true); }
+    else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
+    else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
+    else if (act === "a-tpl") { const i = el.closest(".chat").querySelector("input[name=text]"); if (i) { i.value = el.dataset.text; i.focus(); } }
+    else if (act === "a-toggle-staff") { const t = S.userById(id); S.setActive(id, t.active === false); route(true); }
+    else if (act === "a-del-port") { S._db().content.portfolio = S.portfolio().filter((p) => p.id !== id); S._save(); route(true); }
+    else if (act === "a-del-news") { S.setList("news", D.news.filter((n) => n.id !== id)); S.applyContent(D); route(true); }
+    else if (act === "a-del-course") { S.setList("courses", D.courses.filter((n) => n.id !== id)); S.applyContent(D); route(true); }
+    else if (act === "a-seed") { S.seedDemo(); toast("Datos de ejemplo cargados"); route(true); }
+    else if (act === "a-clear-demo") { S.clearDemo(); toast("Datos de ejemplo borrados"); route(true); }
+    else if (act === "a-export") { const url = URL.createObjectURL(new Blob([S.exportJSON()], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = "creatimediapro-copia.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    else if (act === "a-reset") { if (el.dataset.armed) S.resetAll(); else { el.dataset.armed = "1"; el.textContent = "⚠ Pulsa otra vez para confirmar"; setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = "Borrar todo y reiniciar"; } }, 4000); } }
+  }
+
+  async function submit(kind, f, d, say) {
+    init();
+    if (kind === "a-setup") {
+      if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email || "") || (d.password || "").length < 8) return say("Revisa nombre, email y contraseña (mín. 8).", "err");
+      const r = await S.createOwner(d); if (!r.ok) return say(r.error, "err");
+      S.loginAs(r.user.id); toast("Superadmin creado 🎉"); go("admin"); return route();
+    }
+    const u = me(); if (!u || !S.isStaff(u)) return;
+    const owner = u.role === "owner", id = f.dataset.id;
+    if (kind === "a-note") { const t = (d.text || "").trim(); if (!t) return; S.addNote(id, t, u.id); route(true); }
+    else if (kind === "a-msg") {
+      const t = (d.text || "").trim(), file = f.file && f.file.files[0]; let files = [];
+      if (file) { try { files = [await readFile(file, 1.5e6)]; } catch (e) { return say(e.message, "err"); } }
+      if (!t && !files.length) return;
+      S.staffSend(f.dataset.user, u.id, t, files, f.dataset.order); if (!S.saveOk()) toast("Almacenamiento lleno (demo): el adjunto puede no haberse guardado.");
+      route(true); const i = document.querySelector("[data-form=a-msg] input[name=text]"); i && i.focus();
+    } else if (kind === "a-team") {
+      const t = (d.text || "").trim(), file = f.file && f.file.files[0]; let files = [];
+      if (file) { try { files = [await readFile(file, 1.5e6)]; } catch (e) { return say(e.message, "err"); } }
+      if (!t && !files.length) return; S.teamSend(f.dataset.ch, u.id, t, files); route(true);
+    } else if (!owner) return;
+    else if (kind === "a-addstaff") {
+      if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email || "") || (d.password || "").length < 8) return say("Revisa nombre, email y contraseña (mín. 8).", "err");
+      const r = await S.addStaff(d); if (!r.ok) return say(r.error, "err"); toast("Miembro añadido ✅"); route(true);
+    } else if (kind === "a-service") {
+      S.setService(id, { price: Math.max(0, Number(d.price) || 0), delivery: d.delivery.trim(), tagline: d.tagline.trim(), includes: d.includes.split("\n").map((x) => x.trim()).filter(Boolean) }); S.applyContent(D); toast("Servicio guardado ✅"); route(true);
+    } else if (kind === "a-pack") { S.setPack(id, { price: Math.max(0, Number(d.price) || 0) }); S.applyContent(D); toast("Pack guardado ✅"); route(true); }
+    else if (kind === "a-news") {
+      if (!d.title.trim() || !d.body.trim()) return say("Completa título y texto.", "err");
+      S.setList("news", [{ id: "n" + Date.now(), tag: d.tag, date: new Date().toISOString().slice(0, 10), title: d.title.trim(), body: d.body.trim() }].concat(D.news.map((n) => Object.assign({}, n)))); S.applyContent(D); toast("Novedad publicada ✅"); route(true);
+    } else if (kind === "a-course") {
+      if (!d.title.trim()) return say("Pon un título.", "err");
+      const lessons = (d.lessons || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => { const p = l.split("|").map((x) => x.trim()); return { id: "l" + (i + 1), t: p[0], m: Number(p[1]) || 5, s: p[2] || "" }; });
+      if (!lessons.length) return say("Añade al menos una clase.", "err");
+      const pal = [["#ff2e93", "#7c4dff"], ["#ffb627", "#ff2e93"], ["#22d3ee", "#7c4dff"], ["#4ade80", "#22d3ee"]][D.courses.length % 4];
+      S.setList("courses", D.courses.map((c) => Object.assign({}, c)).concat([{ id: "c" + Date.now(), title: d.title.trim(), desc: d.desc.trim(), level: d.level, c1: pal[0], c2: pal[1], lessons }])); S.applyContent(D); toast("Curso creado ✅"); route(true);
+    } else if (kind === "a-portfolio") {
+      if (!d.title.trim()) return say("Pon un título.", "err");
+      let src = "", type = "image";
+      const file = f.file && f.file.files[0];
+      if (file) { try { const r = await readFile(file, 3e6); src = r.dataUrl; type = /^video\//.test(r.type) ? "video" : "image"; } catch (e) { return say(e.message, "err"); } }
+      else if (okUrl(d.url)) { src = d.url.trim(); type = /\.(mp4|webm|mov)(\?|$)/i.test(src) ? "video" : "image"; }
+      else return say("Sube un archivo o pega un enlace https válido.", "err");
+      const list = S.portfolio().concat([{ id: "p" + Date.now(), type, title: d.title.trim(), tag: d.tag, src }]);
+      S.setList("portfolio", list); if (!S.saveOk()) { S.setList("portfolio", list.slice(0, -1)); return say("Almacenamiento lleno (demo). Usa un archivo más pequeño o un enlace.", "err"); }
+      toast("Muestra añadida ✅"); route(true);
+    }
+  }
+
+  window.CMP_ADMIN = { render, setupView, change, click, submit };
+})();

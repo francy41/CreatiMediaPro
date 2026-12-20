@@ -4,10 +4,12 @@
    (contactos, membresías/portal de cliente, pagos) manteniendo la misma interfaz. */
 (function () {
   const KEY = "cmp.v1";
-  let db = { users: [], orders: [], session: null, messages: [], calls: [], progress: {} };
+  let db = { users: [], orders: [], session: null, messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], content: {} };
   try { db = Object.assign(db, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+  const state = { ok: true };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); state.ok = true; } catch (e) { state.ok = false; } };
   const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  const sess = { get() { try { return sessionStorage.getItem("cmp.sess"); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem("cmp.sess", v) : sessionStorage.removeItem("cmp.sess"); } catch (e) {} } };
   const STATUS = ["recibido", "produccion", "listo"];
 
   async function hash(pw, salt) {
@@ -21,13 +23,13 @@
 
   const S = {
     STATUS,
-    user() { return db.users.find((u) => u.id === db.session) || null; },
+    user() { return db.users.find((u) => u.id === sess.get()) || null; },
     async register({ name, email, phone, password }) {
       email = email.trim().toLowerCase();
       if (db.users.some((u) => u.email === email)) return { ok: false, error: "Ya existe una cuenta con ese email." };
       const salt = uid();
       const u = { id: uid(), name: name.trim(), email, phone: phone.trim(), salt, pass: await hash(password, salt), createdAt: Date.now() };
-      db.users.push(u); db.session = u.id;
+      db.users.push(u); sess.set(u.id);
       db.messages.push({ id: uid(), userId: u.id, from: "team", text: "¡Bienvenido a CreatiMediaPro! Escríbenos aquí cualquier duda sobre tus pedidos. (Mensaje automático)", ts: Date.now(), read: false });
       save();
       return { ok: true, user: u };
@@ -36,13 +38,15 @@
       email = email.trim().toLowerCase();
       const u = db.users.find((x) => x.email === email);
       if (!u || u.pass !== (await hash(password, u.salt))) return { ok: false, error: "Email o contraseña incorrectos." };
-      db.session = u.id; save();
+      if (u.active === false) return { ok: false, error: "Esta cuenta está desactivada." };
+      sess.set(u.id); save();
       return { ok: true, user: u };
     },
-    logout() { db.session = null; save(); },
+    logout() { sess.set(null); },
     orders(userId) { return db.orders.filter((o) => o.userId === userId).sort((a, b) => b.createdAt - a.createdAt); },
     createOrder(userId, o) {
-      const order = Object.assign({ id: uid(), userId, status: "recibido", createdAt: Date.now(), updatedAt: Date.now() }, o);
+      const order = Object.assign({ id: uid(), userId, status: "recibido", createdAt: Date.now(), updatedAt: Date.now(), assignee: null, notes: [], files: [], due: "" }, o);
+      db.activity.push({ id: uid(), ts: Date.now(), text: "Nuevo pedido: " + (o.title || "") });
       db.orders.push(order); save(); return order;
     },
     advance(orderId) {
@@ -58,9 +62,9 @@
     unread(userId) { return db.messages.filter((m) => m.userId === userId && m.from === "team" && !m.read).length; },
     markRead(userId) { let ch = false; db.messages.forEach((m) => { if (m.userId === userId && m.from === "team" && !m.read) { m.read = true; ch = true; } }); if (ch) save(); },
     sendMessage(userId, text, demoReply) {
-      db.messages.push({ id: uid(), userId, from: "client", text, ts: Date.now(), read: true });
+      db.messages.push({ id: uid(), userId, from: "client", text, ts: Date.now(), read: true, rs: false });
       const lastTeam = db.messages.filter((m) => m.userId === userId && m.from === "team").pop();
-      if (demoReply && (!lastTeam || Date.now() - lastTeam.ts > 5 * 60000)) {
+      if (demoReply && !(S.hasStaff && S.hasStaff()) && (!lastTeam || Date.now() - lastTeam.ts > 5 * 60000)) {
         db.messages.push({ id: uid(), userId, from: "team", text: "Hemos recibido tu mensaje y te responderemos lo antes posible. (Respuesta automática)", ts: Date.now() + 1, read: true });
       }
       save();
@@ -78,5 +82,6 @@
     /* ---- cuenta ---- */
     updateUser(userId, d) { const u = db.users.find((x) => x.id === userId); if (u) { u.name = d.name.trim(); u.phone = d.phone.trim(); save(); } return u; }
   };
+  S._sess = sess; S._reload = () => { try { Object.assign(db, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {} }; S._db = () => db; S._save = save; S._uid = uid; S._hash = hash; S.saveOk = () => state.ok;
   window.CMP_STORE = S;
 })();

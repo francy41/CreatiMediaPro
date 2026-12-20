@@ -9,6 +9,8 @@
   const pack = (id) => D.packs.find((p) => p.id === id);
   const LABEL = { recibido: "Recibido", produccion: "En producción", listo: "Listo" };
 
+  S.applyContent(D);
+
   /* ---------- integración GHL (webhook) ---------- */
   async function notify(event, data) {
     if (!C.WEBHOOK_URL) return false;
@@ -62,7 +64,7 @@
       <div class="nav-cta">
         <button class="icon-btn" data-action="theme" aria-label="${theme() === "dark" ? "Activar modo claro" : "Activar modo oscuro"}" title="Cambiar tema">${themeIcon()}</button>
         ${user
-        ? `<a class="btn sm" href="#/panel">Mi panel</a><button class="btn sm ghost" data-action="logout">Salir</button>`
+        ? `<a class="btn sm" href="${S.isStaff(user) ? "#/admin" : "#/panel"}">${S.isStaff(user) ? "Back office" : "Mi panel"}</a><button class="btn sm ghost" data-action="logout">Salir</button>`
         : `<a class="btn sm ghost" href="#/login">Entrar</a><a class="btn sm" href="#/registro">Crear cuenta</a>`}</div>
     </div></header>`;
   }
@@ -72,7 +74,7 @@
       <div><b>Servicios</b>${D.services.slice(0, 5).map((x) => `<a href="#/servicios">${esc(x.title)}</a>`).join("")}</div>
       <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a><a href="#/contacto">Contacto</a></div>
     </div>
-    <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)} · creatimediapro.com</div></div></footer>`;
+    <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)} · creatimediapro.com · <a href="#/equipo">Acceso equipo</a></div></div></footer>`;
 
   /* ---------- vistas públicas ---------- */
   const bars = (n) => Array.from({ length: n }, (_, i) => `<span style="--i:${i};height:${30 + ((i * 37) % 60)}%"></span>`).join("");
@@ -122,6 +124,11 @@
       <div class="posters">${D.services.map((s) => poster(s)).join("")}</div>
     </div></section>
     <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
+
+    ${S.portfolio().length ? `<section class="s" id="trabajo"><div class="wrap">
+      <div class="eyebrow">Portafolio</div><h2>Nuestro trabajo</h2><p class="sub">Algunas piezas hechas para artistas, DJs y locales.</p>
+      <div class="work">${S.portfolio().map((p) => `<figure class="wk reveal">${p.type === "video" ? `<video src="${esc(p.src)}" muted loop playsinline controls preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy">`}<figcaption><b>${esc(p.title)}</b><span>${esc(p.tag)}</span></figcaption></figure>`).join("")}</div>
+    </div></section>` : ""}
 
     <section class="s"><div class="wrap">
       <div class="eyebrow">Para quién</div><h2>Creado para quienes viven del show</h2>
@@ -196,11 +203,11 @@
     </div></section>`;
   }
 
-  function authView(mode) {
+  function authView(mode, team) {
     const reg = mode === "registro";
     return `<div class="wrap auth"><div class="narrow">
-      <div class="eyebrow">${reg ? "Nueva cuenta" : "Bienvenido"}</div>
-      <h2>${reg ? "Crea tu cuenta" : "Entra a tu panel"}</h2>
+      <div class="eyebrow">${team ? "Equipo" : reg ? "Nueva cuenta" : "Bienvenido"}</div>
+      <h2>${team ? "Acceso del equipo" : reg ? "Crea tu cuenta" : "Entra a tu panel"}</h2>
       <p class="sub">${reg ? "Pide servicios, sigue tus pedidos y descarga tus archivos." : "Consulta tus pedidos y descargas."}</p>
       ${C.DEMO_MODE ? '<div class="demo-note">Modo demostración: tu cuenta se guarda solo en este navegador.</div>' : ""}
       <form class="f card" data-form="${reg ? "register" : "login"}" novalidate>
@@ -211,7 +218,7 @@
         ${reg ? '<label class="chk"><input type="checkbox" name="consent"> Acepto ser contactado por email, SMS o WhatsApp y la política de privacidad.</label>' : ""}
         <button class="btn" type="submit">${reg ? "Crear cuenta" : "Entrar"}</button><div class="msg" role="status"></div>
       </form>
-      <p class="switch">${reg ? '¿Ya tienes cuenta? <a href="#/login">Entra aquí</a>' : '¿Primera vez? <a href="#/registro">Crea tu cuenta</a>'}</p>
+      <p class="switch">${team ? '<a href="#/login">Soy cliente</a>' : reg ? '¿Ya tienes cuenta? <a href="#/login">Entra aquí</a>' : '¿Primera vez? <a href="#/registro">Crea tu cuenta</a>'}</p>
     </div></div>`;
   }
 
@@ -225,7 +232,7 @@
         <div class="labels"><span>Recibido</span><span>En producción</span><span>Listo</span></div></div>
       ${o.brief ? `<small>Tu brief: ${esc(o.brief)}</small>` : ""}
       <div class="row">${o.status === "listo" ? `<button class="btn sm" data-action="download" data-order="${esc(o.id)}">⬇ Descargar archivos</button>` : ""}
-        ${withDemo && C.DEMO_MODE && o.status !== "listo" ? `<button class="btn sm ghost" data-action="advance" data-order="${esc(o.id)}">Avanzar estado (demo)</button>` : ""}</div>
+        ${withDemo && C.DEMO_MODE && !S.hasStaff() && o.status !== "listo" ? `<button class="btn sm ghost" data-action="advance" data-order="${esc(o.id)}">Avanzar estado (demo)</button>` : ""}</div>
     </div>`;
   }
 
@@ -278,7 +285,7 @@
       const msgs = S.messages(user.id);
       body = `<div class="ph"><div><h2>Mensajes</h2><p>Habla directamente con nuestro equipo.</p></div><a class="btn sm ghost" href="#/panel/llamadas">📞 Agendar llamada</a></div>
         ${demoNote(C.WEBHOOK_URL ? "Modo demostración: la conversación se guarda en este navegador." : "Modo demostración: la conversación se guarda solo en este navegador y el equipo aún no la recibe (falta conectar GHL).")}
-        <div class="chat"><div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === "client" ? "me" : "team"}"><small>${m.from === "client" ? "Tú" : "CreatiMediaPro"} · ${timeLabel(m.ts)}</small><p>${esc(m.text)}</p></div>`).join("") : `<div class="empty">Aún no hay mensajes. Escríbenos cuando quieras.</div>`}</div>
+        <div class="chat"><div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === "client" ? "me" : "team"}"><small>${m.from === "client" ? "Tú" : esc(m.by || "CreatiMediaPro")} · ${timeLabel(m.ts)}</small>${m.text ? `<p>${esc(m.text)}</p>` : ""}${(m.files || []).length ? `<div class="atts">${m.files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : ""}</div>`).join("") : `<div class="empty">Aún no hay mensajes. Escríbenos cuando quieras.</div>`}</div>
         <form class="chat-in" data-form="message" novalidate><input name="text" placeholder="Escribe tu mensaje…" autocomplete="off" maxlength="800"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div>`;
     } else if (tab === "llamadas") {
       const past = calls.filter((c) => !(c.status === "solicitada" && c.date >= today));
@@ -383,6 +390,10 @@
   /* ---------- descarga (archivo de demostración) ---------- */
   function download(orderId) {
     const o = S.order(orderId); if (!o) return;
+    if ((o.files || []).length) {
+      o.files.forEach((f, i) => setTimeout(() => { const a = document.createElement("a"); a.href = f.dataUrl; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 300));
+      return;
+    }
     const txt = `${C.BRAND} · Entrega de demostración\n\nPedido: ${o.title} (#${o.id})\nFecha: ${fdate(o.updatedAt)}\n\nEste archivo es un marcador. En producción aquí se entregará el archivo final (diseño, audio, video o web).\n`;
     const url = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
     const a = document.createElement("a"); a.href = url;
@@ -391,16 +402,23 @@
   }
 
   /* ---------- router ---------- */
-  const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto"];
+  const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto", "trabajo"];
   function route(keep) {
     const [a, b, c] = (location.hash || "#/").replace(/^#\/?/, "").split("/");
     const user = S.user();
     let html;
-    if (a === "panel") {
+    if (a === "admin") {
+      if (!user || !S.isStaff(user)) { go(S.hasStaff() ? "equipo" : "equipo"); return; }
+      html = window.CMP_ADMIN.render(b || "resumen", c, user);
+    } else if (a === "equipo") {
+      if (user && S.isStaff(user)) { go("admin"); return; }
+      html = nav(user) + (S.hasStaff() ? authView("login", true) : window.CMP_ADMIN.setupView()) + footer();
+    } else if (a === "panel") {
       if (!user) { go("login"); return; }
+      if (S.isStaff(user)) { go("admin"); return; }
       html = nav(user) + panel(b === "pedidos" ? "servicios" : (b || "resumen"), c, user);
     } else if (a === "login" || a === "registro") {
-      if (user) { go("panel"); return; }
+      if (user) { go(S.isStaff(user) ? "admin" : "panel"); return; }
       html = nav(user) + authView(a) + footer();
     } else {
       html = nav(user) + home() + footer();
@@ -424,6 +442,7 @@
     const t = e.target.closest("[data-action]"); if (!t) return;
     const act = t.dataset.action;
     if (act === "close" && e.target !== t) return;
+    if (act.startsWith("a-")) return window.CMP_ADMIN.click(act, t);
     if (act === "buy") openCheckout(t.dataset.kind, t.dataset.id);
     else if (act === "close" || act === "close-btn") closeModal();
     else if (act === "theme") setTheme(theme() === "dark" ? "light" : "dark");
@@ -444,7 +463,8 @@
     const emailOk = /^\S+@\S+\.\S+$/.test(d.email || "");
     btn.disabled = true;
     try {
-      if (kind === "lead") {
+      if (kind.startsWith("a-")) await window.CMP_ADMIN.submit(kind, f, d, say);
+      else if (kind === "lead") {
         if (d.website) return;
         if (!d.name || !emailOk || !d.phone || !f.consent.checked) return say("Revisa nombre, email, teléfono y el consentimiento.", "err");
         if (!C.WEBHOOK_URL) return say("El formulario aún no está conectado a GHL (falta WEBHOOK_URL).", "err");
@@ -463,7 +483,7 @@
         if (!emailOk || !d.password) return say("Introduce email y contraseña.", "err");
         const r = await S.login(d);
         if (!r.ok) return say(r.error, "err");
-        go("panel"); route();
+        go(S.isStaff(r.user) ? "admin" : "panel"); route();
       } else if (kind === "message") {
         const user = S.user(); const text = (d.text || "").trim(); if (!user || !text) return;
         S.sendMessage(user.id, text, C.DEMO_MODE);
@@ -498,6 +518,14 @@
     const p = e.target.closest && e.target.closest(".poster");
     if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--rx"); p.style.removeProperty("--ry"); }
   });
+  document.addEventListener("change", (e) => { const t = e.target.closest("[data-change]"); if (t) window.CMP_ADMIN.change(t.dataset.change, t); });
+  window.addEventListener("storage", (e) => {
+    if (e.key !== "cmp.v1") return;
+    S._reload(); S.applyContent(D);
+    const a = document.activeElement;
+    if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a.value || a.type === "file"))) route(true);
+  });
+  window.CMP_UI = { esc, money, fdate, toast, go, route, theme, themeIcon };
   window.addEventListener("hashchange", () => { closeModal(); route(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 

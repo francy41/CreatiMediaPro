@@ -13,11 +13,24 @@ Sitio estático (HTML + CSS + JS, sin build). Funciona abriendo `index.html` en 
 | `js/config.js` | **Configuración**: webhook de GHL, chat widget, modo demo |
 | `js/data.js` | Catálogo, packs, cursos y novedades (**precios y contenido de ejemplo**) |
 | `js/store.js` | Cuentas, pedidos, mensajes, llamadas y progreso de cursos (ahora en `localStorage`) |
+| `js/store-admin.js` | Equipo, entregas, chat interno, estadísticas y contenido editable (misma base demo) |
+| `js/admin.js` | Back office del equipo (`#/admin`): vistas y acciones |
 | `js/app.js` | Vistas, rutas (`#/panel`, `#/login`…) y eventos |
+
+## Back office (equipo)
+
+- Acceso: pie de la web → **Acceso equipo** (`#/equipo`). La primera vez crea el **superadmin**.
+- **Superadmin**: resumen, pedidos (tablero Nuevo / En producción / Entregado), chat con clientes, chat del equipo, clientes, equipo (añadir/desactivar trabajadores), estadísticas, contenido (muestras de la portada, precios, packs, novedades, cursos) y ajustes/conexiones.
+- **Trabajador**: resumen, sus pedidos, chat con clientes, chat del equipo y clientes.
+- Entrega: el trabajador sube archivos al pedido y pulsa «Entregar al cliente»; el cliente lo recibe en su chat y en Descargas.
+- La sesión es por pestaña, así puedes probar equipo y cliente a la vez en dos pestañas del mismo navegador.
+- Ajustes → «Cargar datos de ejemplo» llena el back office con clientes y pedidos ficticios; se pueden borrar.
 
 ## Estado actual: modo demostración
 
-- Cuentas, pedidos y descargas se guardan **solo en el navegador** de cada visitante.
+- Cuentas, pedidos, mensajes, archivos y contenido se guardan **solo en el navegador** (localStorage). Equipo y clientes solo se ven entre sí en el mismo navegador.
+- El acceso del equipo **no es seguro** en demo: cualquiera con acceso al navegador puede abrirlo. Con servidor real irá protegido.
+- Archivos subidos: máx. ~1,5 MB en demo (se guardan en el navegador).
 - No hay cobro real. Los archivos descargables son marcadores de texto.
 - Para producción hay que sustituir `js/store.js` por GHL (contactos, membresías/portal de cliente, pagos) y poner `DEMO_MODE: false`.
 
@@ -34,5 +47,6 @@ No guardes tokens ni claves privadas en este repositorio.
 
 - Definir precios reales de servicios y packs (`js/data.js`).
 - URL del webhook de GHL.
+- Servidor real (cuentas con roles, archivos, tiempo real) y acceso seguro del equipo.
 - Pasarela de pago y almacén real de cuentas, mensajes, entregas y cursos (backend).
 - Sustituir los cursos y novedades de ejemplo (`js/data.js`).
