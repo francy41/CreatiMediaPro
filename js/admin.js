@@ -630,7 +630,7 @@
       if (!d.title.trim()) return say("Pon un título.", "err");
       const lessons = (d.lessons || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => { const p = l.split("|").map((x) => x.trim()); return { id: "l" + (i + 1), t: p[0], m: Number(p[1]) || 5, s: p[2] || "" }; });
       if (!lessons.length) return say("Añade al menos una clase.", "err");
-      const pal = [["#ff2e93", "#7c4dff"], ["#ffb627", "#ff2e93"], ["#22d3ee", "#7c4dff"], ["#4ade80", "#22d3ee"]][D.courses.length % 4];
+      const pal = [["#ff3d8b", "#6a3cf0"], ["#ffc21a", "#ff3d8b"], ["#22d3ee", "#6a3cf0"], ["#4ade80", "#22d3ee"]][D.courses.length % 4];
       S.setList("courses", D.courses.map((c) => Object.assign({}, c)).concat([{ id: "c" + Date.now(), title: d.title.trim(), desc: d.desc.trim(), level: d.level, c1: pal[0], c2: pal[1], lessons }])); S.applyContent(D); toast("Curso creado ✅"); route(true);
     } else if (kind === "a-portfolio") {
       if (!d.title.trim()) return say("Pon un título.", "err");

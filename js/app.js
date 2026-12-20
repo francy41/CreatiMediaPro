@@ -693,7 +693,7 @@
     const prod = getProduct(id); if (!prod) return null;
     initFlow(prod);
     const it = prod.item, tier = prod.tiers.find((t) => t.id === flow.tier) || prod.tiers[0];
-    const c1 = it.c1 || "#7c4dff", c2 = it.c2 || "#ff2e93", step = flow.step, done = flow.done;
+    const c1 = it.c1 || "#6a3cf0", c2 = it.c2 || "#ff3d8b", step = flow.step, done = flow.done;
     const STEPS = ["Elige tu opción", "Cuéntanos tu idea", "Cómo seguir"];
     const stepper = `<ol class="fsteps">${STEPS.map((l, i) => { const n = i + 1, ok = done || step > n; return `<li class="${step === n && !done ? "on" : ""} ${ok ? "ok" : ""}"><button type="button" data-action="f-step" data-step="${n}" ${done || n >= step ? "disabled" : ""}><b>${ok ? "✓" : n}</b><span>${l}</span></button></li>`; }).join("")}</ol>`;
     const price = (t) => `${money(t.price)}<small>${t.per === "mes" ? " /mes" : ""}</small>`;
