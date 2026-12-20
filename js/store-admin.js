@@ -2,7 +2,7 @@
    MODO DEMO: usa el mismo localStorage. Para producción se sustituye por Supabase/GHL con la misma interfaz. */
 (function () {
   const S = window.CMP_STORE, db = S._db(), save = S._save, uid = S._uid;
-  const isStaff = (u) => u && (u.role === "owner" || u.role === "worker");
+  const isStaff = (u) => u && (u.role === "owner" || u.role === "admin" || u.role === "worker");
   const log = (text, by) => { db.activity.push({ id: uid(), ts: Date.now(), text, by: by || "" }); if (db.activity.length > 200) db.activity.shift(); };
   const byId = (id) => db.users.find((u) => u.id === id) || null;
 
@@ -54,6 +54,9 @@
       return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = (db.broadcasts || []).filter((b) => b.id !== id); save(); },
+    /* ---- agenda, equipo e invitaciones: solo con el servidor real ---- */
+    async hostsPublic() { return []; }, async freeSlots() { return []; }, async bookSlot() { return { ok: false, error: "Solo con el servidor real." }; }, bookings() { return []; }, hostName() { return "Equipo"; }, cancelBooking() {}, myHost() { return null; }, async saveHost() { return { ok: false }; }, async addAvail() { return { ok: false }; }, async delAvail() {},
+    setAccess() {}, staffAccepted() { return true; }, async completeInvite() { return { ok: false }; }, async reviewOrder() { return { ok: false, error: "Solo con el servidor real." }; },
     /* ---- planificador: solo con el servidor real ---- */
     posts() { return []; }, plan() { return { limit: 0, used: 0 }; }, async addPost() { return { ok: false, error: "Solo con el servidor real." }; }, setPost() {}, delPost() {},
     /* ---- marca blanca: solo con el servidor real ---- */

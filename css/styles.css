@@ -601,3 +601,34 @@ input[type=color]{height:44px;padding:4px;width:100%;border-radius:12px;border:1
 .cartrow{gap:12px;align-items:center}.fnav .row{gap:8px;flex-wrap:wrap}
 
 .side a .ni{font-style:normal}
+
+/* menú del superadmin en cuadrícula (escritorio y móvil) */
+.adm.panel{grid-template-columns:1fr}
+.adm .side{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:12px}
+.adm .side .who{display:none}
+.adm .side a{position:relative;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:12px 6px;font-size:.8rem;line-height:1.2;border:1px solid var(--line);min-height:76px}
+.adm .side a .ni{font-style:normal;font-size:1.5rem;line-height:1}.adm .side a .nl{display:block}
+.adm .side a .cnt{position:absolute;top:5px;right:5px;margin:0;min-width:18px;height:18px;font-size:.66rem}
+.adm .side a:hover{transform:translateY(-1px)}
+/* equipo y permisos */
+.permgrid,.svcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;margin:8px 0}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;cursor:pointer}.chk input{width:auto}
+.permchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pchip{font-size:.72rem;background:var(--hover);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+details.acc{margin:10px 0}details.acc summary{display:inline-flex;list-style:none;cursor:pointer}details.acc summary::-webkit-details-marker{display:none}
+details.deliver{margin-top:10px;border:1px dashed var(--line);border-radius:12px;padding:8px 12px}details.deliver summary{cursor:pointer;font-weight:700}
+.rvb{display:inline-block;margin-top:6px;font-size:.75rem;font-weight:700;border-radius:99px;padding:3px 10px}
+.rv-pend{background:#fef3c7;color:#92400e}.rv-ok{background:#dcfce7;color:#166534}.rv-chg{background:#fee2e2;color:#991b1b}
+
+/* reservas */
+.bk{display:grid;gap:12px}.bk-days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.bk-day,.bk-time{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer;white-space:nowrap;transition:.15s}
+.bk-day:hover,.bk-time:hover{border-color:var(--pink)}.bk-day.on,.bk-time.on{background:linear-gradient(120deg,var(--pink),var(--amber));color:#fff;border-color:transparent}
+.bk-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.bk-sum{padding:12px;border-radius:12px;background:var(--hover);border:1px solid var(--line)}
+/* revisión de entregas */
+.rvbox{border:1px solid #f59e0b;background:rgba(245,158,11,.1);border-radius:14px;padding:12px 14px;display:grid;gap:8px}.rvbox p{margin:0}.rvbox form[hidden]{display:none}
+/* legal y cookies */
+.legal h1{margin-bottom:6px}.legal-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.legal-nav a{padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:.82rem;font-weight:700;color:var(--mut)}.legal-nav a.on{background:var(--hover);color:var(--txt)}
+.legal-body h2{font-size:1.1rem;margin:22px 0 6px}.legal-body p,.legal-body li{color:var(--txt);opacity:.92}.legal-body ul{padding-left:20px;display:grid;gap:6px}.legal-body mark{background:rgba(245,158,11,.25);color:inherit;border-radius:4px;padding:0 4px}
+.cookiebar{position:fixed;left:12px;right:12px;bottom:12px;z-index:90;display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);max-width:760px;margin:0 auto}.cookiebar p{margin:0;font-size:.85rem}
+.termsbox{margin:8px 0 14px;align-items:flex-start}.termsbox input{margin-top:4px}
+@media(max-width:700px){.cookiebar{flex-direction:column;align-items:stretch;bottom:74px}}

@@ -10,8 +10,8 @@
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
   const ms = (s) => (s ? new Date(s).getTime() : 0);
-  const isStaff = (u) => !!u && (u.role === "owner" || u.role === "worker");
-  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] }, res: null, resAll: [], resCust: [], posts: [], plan: { limit: 0, used: 0 } });
+  const isStaff = (u) => !!u && (u.role === "owner" || u.role === "admin" || u.role === "worker");
+  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] }, res: null, resAll: [], resCust: [], bookings: [], host: null, staffAcc: {}, posts: [], plan: { limit: 0, used: 0 } });
   let db = empty(), loading = null, timer = null, lastSeenWrite = {};
 
   const fail = (what) => (e) => { console.error(what, e); if (window.CMP_UI) window.CMP_UI.toast("No se pudo guardar. Reintentando…"); loadAll().then(() => S.onChange && S.onChange()); };
@@ -19,9 +19,9 @@
   const metaFiles = (files) => (files || []).map((f) => ({ name: f.name, type: f.type || "", size: f.size || 0, path: f.path }));
 
   /* ---- mapeos fila → objeto de las pantallas ---- */
-  const mProfile = (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, company: r.company, role: r.role, active: r.active, createdAt: ms(r.created_at) });
+  const mProfile = (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, company: r.company, role: r.role, perms: r.perms || [], svcs: r.svcs || null, active: r.active, createdAt: ms(r.created_at) });
   const mFile = (f) => ({ id: f.id, name: f.name, type: f.type, size: Number(f.size) || 0, path: f.path, ts: ms(f.created_at), dataUrl: "" });
-  const mOrder = (r) => ({ id: r.id, userId: r.user_id, kind: r.kind, refId: r.ref_id, refTitle: r.ref_title, title: r.title, price: Number(r.price), brief: r.brief, status: r.status, payMethod: r.pay_method, payStatus: r.pay_status, recurring: !!r.recurring, assignee: r.assignee, due: r.due || "", createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), deliveredAt: ms(r.delivered_at) || undefined,
+  const mOrder = (r) => ({ id: r.id, userId: r.user_id, kind: r.kind, refId: r.ref_id, refTitle: r.ref_title, title: r.title, price: Number(r.price), brief: r.brief, status: r.status, payMethod: r.pay_method, payStatus: r.pay_status, review: r.review_status || "", reviewNote: r.review_note || "", recurring: !!r.recurring, assignee: r.assignee, due: r.due || "", createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), deliveredAt: ms(r.delivered_at) || undefined,
     notes: (r.order_notes || []).map((n) => ({ id: n.id, by: n.author_id, text: n.text, ts: ms(n.created_at) })).sort((a, b) => a.ts - b.ts),
     files: (r.order_files || []).map(mFile).sort((a, b) => a.ts - b.ts) });
   const mMsg = (r) => ({ id: r.id, userId: r.user_id, from: r.from_role, by: r.by_name, authorId: r.author_id, text: r.text, files: (r.files || []).map((f) => Object.assign({ dataUrl: "" }, f)), orderId: r.order_id, read: r.read_client, rs: r.read_staff, ts: ms(r.created_at) });
@@ -88,6 +88,10 @@
         if (staff) { const aq = await Promise.all([sb.from("affiliates").select("*"), sb.from("commissions").select("*").order("created_at", { ascending: false }), sb.from("referrals").select("*")]); db.affAll = { affiliates: aq[0].data || [], commissions: aq[1].data || [], referrals: aq[2].data || [] }; }
         else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; const rr = await sb.rpc("my_reseller"); db.res = rr.data || null; const pq = await Promise.all([sb.from("planner_posts").select("*").order("scheduled_at"), sb.rpc("planner_status")]); db.posts = pq[0].data || []; db.plan = pq[1].data || { limit: 0, used: 0 }; }
         if (staff) { const rq = await Promise.all([sb.from("resellers").select("*"), sb.from("reseller_customers").select("*")]); db.resAll = rq[0].data || []; db.resCust = rq[1].data || []; }
+        const bkq = await sb.from("bookings").select("*").order("starts_at"); db.bookings = (bkq.data || []).map((b) => ({ id: b.id, hostId: b.host_id, userId: b.user_id, start: b.starts_at, end: b.ends_at, topic: b.topic, status: b.status, room: b.room_url }));
+        db.hostNames = {}; { const hp = await sb.rpc("hosts_public"); (hp.data || []).forEach((x) => { db.hostNames[x.id] = x.name; }); }
+        if (staff && (db.me.role === "owner" || (db.me.perms || []).includes("agenda"))) { const hq = await sb.rpc("my_host"); db.host = hq.data || null; }
+        if (db.me.role === "owner") { const sq = await sb.rpc("staff_status"); db.staffAcc = {}; (sq.data || []).forEach((x) => { db.staffAcc[x.id] = !!x.accepted; }); }
         const ps = await sb.from("payment_settings").select("data").eq("id", 1).maybeSingle(); db.pay = (ps.data && ps.data.data) || {};
         await signAll();
       } catch (e) { console.error("loadAll", e); }
@@ -113,6 +117,14 @@
     maxUpload: 45e6,
     onChange: null,
     async init() {
+      try {
+        const h = location.hash || "";
+        if (/access_token=/.test(h)) {
+          const q = new URLSearchParams(h.replace(/^#\/?/, "")), at = q.get("access_token"), rt = q.get("refresh_token");
+          if (at && rt) { const r = await sb.auth.setSession({ access_token: at, refresh_token: rt }); if (!r.error) { S.inviteMode = q.get("type") === "invite" || q.get("type") === "recovery"; } }
+          history.replaceState(null, "", location.pathname + (S.inviteMode ? "#/equipo/invitacion" : "#/"));
+        } else if (/error_description=/.test(h)) { history.replaceState(null, "", location.pathname + "#/equipo"); S.linkError = true; }
+      } catch (e) {}
       await loadAll();
       sb.channel("cmp-live").on("postgres_changes", { event: "*", schema: "public" }, schedule).subscribe();
       sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT" && db.me) { const c = db.content, o = db.ownerExists; db = empty(); db.content = c; db.ownerExists = o; setTimeout(() => { S.onChange && S.onChange(true); }, 0); } });
@@ -121,7 +133,7 @@
     /* ---- sesión ---- */
     user() { return db.me; },
     async register({ name, email, phone, password }) {
-      const { data, error } = await sb.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim(), phone: phone.trim() } } });
+      const { data, error } = await sb.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim(), phone: phone.trim(), terms_version: (window.CMP_DATA && window.CMP_DATA.TERMS_VERSION) || "1" } } });
       if (error) return { ok: false, error: authErr(error) };
       if (data.user && data.user.identities && data.user.identities.length === 0) return { ok: false, error: "Ya existe una cuenta con ese email." };
       if (!data.session) return { ok: true, pending: true };
@@ -194,11 +206,31 @@
     staff() { return db.profiles.filter(isStaff); },
     clients() { return db.profiles.filter((u) => !isStaff(u)); },
     userById(id) { return db.profiles.find((u) => u.id === id) || null; },
-    async addStaff({ email, role }) {
-      const { data, error } = await sb.rpc("create_invite", { p_email: email.trim(), p_role: role === "owner" ? "owner" : "worker" });
+    async addStaff({ email, role, name, perms, svcs }) {
+      role = ["owner", "admin"].includes(role) ? role : "worker";
+      const body = { email: email.trim(), role, name: (name || "").trim(), perms: perms || [], svcs: svcs || null, siteUrl: location.origin + "/" };
+      const r = await sb.functions.invoke("invite-staff", { body });
+      if (r.data && r.data.ok) { await loadAll(); return { ok: true, code: r.data.code, emailed: !!r.data.emailed, reason: r.data.reason || "" }; }
+      if (r.data && r.data.error) return { ok: false, error: r.data.error };
+      const { data, error } = await sb.rpc("create_invite", { p_email: email.trim(), p_role: role, p_perms: perms || [], p_svcs: svcs || null });
       if (error) return { ok: false, error: /ya tiene cuenta/i.test(error.message) ? "Ese email ya tiene cuenta." : "No se pudo crear la invitación." };
-      await loadAll(); return { ok: true, code: data };
+      await loadAll(); return { ok: true, code: data, emailed: false };
     },
+    setAccess(id, role, perms, svcs) { const u = S.userById(id); if (u && u.role !== "owner") { u.role = role; u.perms = perms; u.svcs = svcs; } return run("access", sb.rpc("set_staff_access", { p_id: id, p_role: role, p_perms: perms, p_svcs: svcs })); },
+    staffAccepted(id) { return db.staffAcc[id] !== false; },
+    async completeInvite(password) { const r = await sb.auth.updateUser({ password }); if (r.error) return { ok: false, error: /weak|short|least/i.test(r.error.message) ? "La contraseña es demasiado débil (mín. 8)." : "No se pudo guardar la contraseña." }; await loadAll(); return { ok: true, user: db.me }; },
+    async reviewOrder(id, decision, note) { const r = await sb.rpc("review_order", { p_order: id, p_decision: decision, p_note: note || "" }); if (r.error) return { ok: false, error: /note_required/.test(r.error.message) ? "Cuéntanos qué cambios necesitas." : "No se pudo registrar tu respuesta." }; await loadAll(); return { ok: true }; },
+    /* ---- agenda / videollamadas ---- */
+    async hostsPublic() { const r = await sb.rpc("hosts_public"); return r.data || []; },
+    async freeSlots(host, from, to) { const r = await sb.rpc("free_slots", { p_host: host, p_from: from, p_to: to }); return r.data || []; },
+    async bookSlot(host, start, topic) { const r = await sb.rpc("book_slot", { p_host: host, p_start: start, p_topic: topic || "" }); if (r.error) return { ok: false, error: /taken/.test(r.error.message) ? "Ese horario ya no está disponible. Elige otro." : /too_many/.test(r.error.message) ? "Ya tienes 3 llamadas pendientes. Cancela una para reservar otra." : /forbidden/.test(r.error.message) ? "Solo las cuentas de cliente pueden reservar." : "No se pudo reservar." }; await loadAll(); return { ok: true }; },
+    bookings() { return db.bookings; },
+    hostName(id) { return db.hostNames && db.hostNames[id] || (S.userById(id) || {}).name || "Equipo"; },
+    cancelBooking(id) { const b = db.bookings.find((x) => x.id === id); if (b) b.status = "cancelada"; return run("cancelbk", sb.rpc("cancel_booking", { p_id: id })); },
+    myHost() { return db.host; },
+    async saveHost(h) { const r = await sb.rpc("setup_host", { p_enabled: !!h.enabled, p_title: h.title, p_tz: h.tz, p_room: h.room || "" }); if (r.error) return { ok: false, error: /tz/.test(r.error.message) ? "Zona horaria no válida (ej. Europe/Madrid)." : /check|violat/i.test(r.error.message) ? "El enlace de sala debe empezar por https://" : "No se pudo guardar." }; await loadAll(); return { ok: true }; },
+    async addAvail(a) { const r = await sb.from("availability").insert({ staff_id: db.me.id, weekday: a.weekday, start_time: a.start, end_time: a.end }); if (r.error) return { ok: false, error: "Revisa el horario (la hora de fin debe ser posterior)." }; await loadAll(); return { ok: true }; },
+    async delAvail(id) { await sb.from("availability").delete().eq("id", id); await loadAll(); },
     invites() { return db.invites; },
     setActive(id, on) { const u = S.userById(id); if (u && u.role !== "owner") u.active = !!on; run("active", sb.rpc("set_staff_active", { p_id: id, p_active: !!on })); },
     allOrders() { return db.orders.slice().sort((a, b) => b.createdAt - a.createdAt); },

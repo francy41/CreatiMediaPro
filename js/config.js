@@ -4,6 +4,10 @@ window.CMP_CONFIG = {
   BRAND: "CreatiMediaPro",
   CURRENCY: "$",
 
+  // Datos del titular que aparecen en las páginas legales (términos, privacidad…).
+  // Rellénalos antes de operar y haz revisar los textos por un abogado.
+  LEGAL: { name: "", id: "", address: "", email: "", country: "", law: "" },
+
   // URL del trigger "Inbound Webhook" de un workflow de GHL.
   // Recibe eventos: lead, registro, pedido. Vacío = no se envía nada.
   WEBHOOK_URL: "",

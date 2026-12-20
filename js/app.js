@@ -100,7 +100,7 @@
   function nav(user) {
     return `<header class="nav"><div class="wrap in">
       ${logoHtml()}
-      <nav class="menu"><a href="#/servicios">Servicios</a><a href="#/packs">Packs</a><a href="#/proceso">Cómo funciona</a><a href="#/contacto">Contacto</a></nav>
+      <nav class="menu"><a href="#/servicios">Servicios</a><a href="#/packs">Packs</a><a href="#/proceso">Cómo funciona</a><a href="#/reservar">Videollamada</a><a href="#/contacto">Contacto</a></nav>
       <div class="nav-cta">
         <a class="icon-btn cartbtn" href="#/carrito" aria-label="Carrito">🛒${cartGet().length ? `<i class="cbadge">${cartGet().length}</i>` : ""}</a>
         <button class="icon-btn" data-action="theme" aria-label="${theme() === "dark" ? "Activar modo claro" : "Activar modo oscuro"}" title="Cambiar tema">${themeIcon()}</button>
@@ -113,7 +113,8 @@
     <div class="fgrid">
       <div>${logoHtml()}<p>${brand ? "Servicios creativos y digitales para tu negocio." : "Estudio digital low cost para negocios, marcas, emprendedores, artistas y eventos."}</p></div>
       <div><b>Servicios</b>${D.services.slice(0, 5).map((x) => `<a href="#/servicios">${esc(x.title)}</a>`).join("")}</div>
-      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a>${brand ? "" : '<a href="#/afiliados">Afiliados</a><a href="#/revendedores">Marca blanca</a>'}<a href="#/contacto">Contacto</a></div>
+      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a>${brand ? "" : '<a href="#/afiliados">Afiliados</a><a href="#/revendedores">Marca blanca</a>'}<a href="#/reservar">Videollamada</a><a href="#/contacto">Contacto</a></div>
+      <div><b>Legal</b>${(window.CMP_LEGAL ? window.CMP_LEGAL.list : []).map(([k, l]) => `<a href="#/legal/${k}">${l}</a>`).join("")}</div>
     </div>
     <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)}${brand ? "" : ' · creatimediapro.com · <a href="#/equipo">Acceso equipo</a>'}</div></div></footer>`;
 
@@ -263,6 +264,8 @@
 
     ${brand ? "" : `<section class="s"><div class="wrap"><div class="aff-band reveal"><div><h3>🤝 ¿Conoces negocios, marcas o artistas? Gana ${S.affiliateCfg().rate}% recomendándonos</h3><p>Únete al programa de afiliados: tu enlace, tus comisiones, sin coste.</p></div><a class="btn" href="#/afiliados">Quiero ser afiliado</a></div></div></section>`}
 
+    ${brand ? "" : `<section class="s" id="reservar" style="padding-top:30px"><div class="wrap narrow"><div class="eyebrow">Videollamada gratis</div><h2>¿Dudas? Reserva 20 minutos con nuestro equipo</h2><p class="sub">Elige el día y la hora que mejor te vayan y resolvemos tus dudas sobre lo que vendemos, en directo.</p>${bookingWidget()}</div></section>`}
+
     <section class="s" id="contacto" style="padding-top:30px"><div class="wrap narrow">
       <div class="eyebrow">Contacto</div><h2>¿Dudas? Hablemos</h2><p class="sub">Cuéntanos tu proyecto y te respondemos en minutos.</p>
       <form class="f card reveal" data-form="lead" novalidate>
@@ -272,7 +275,7 @@
         <label>Servicio de interés<select name="service">${D.services.map((s) => `<option>${esc(s.title)}</option>`).join("")}<option>Pack mensual</option></select></label>
         <label>Mensaje<textarea name="message" rows="3"></textarea></label>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <label class="chk"><input type="checkbox" name="consent"> Acepto ser contactado por email, SMS o WhatsApp y la política de privacidad.</label>
+        <label class="chk"><input type="checkbox" name="consent"> <span>Acepto ser contactado por email, SMS o WhatsApp para responder a mi consulta y la <a href="#/legal/privacidad" target="_blank">política de privacidad</a>.</span></label>
         <button class="btn" type="submit">Enviar mensaje</button><div class="msg" role="status"></div>
       </form>
     </div></section>
@@ -291,7 +294,7 @@
         <label>Email<input name="email" type="email" autocomplete="email" required></label>
         ${reg ? '<label>Teléfono / WhatsApp<input name="phone" type="tel" autocomplete="tel" required></label>' : ""}
         <label>Contraseña${reg ? " (mínimo 8 caracteres)" : ""}<input name="password" type="password" autocomplete="${reg ? "new-password" : "current-password"}" required></label>
-        ${reg ? '<label class="chk"><input type="checkbox" name="consent"> Acepto ser contactado por email, SMS o WhatsApp y la política de privacidad.</label>' : ""}
+        ${reg ? '<label class="chk"><input type="checkbox" name="terms"> <span>He leído y acepto los <a href="#/legal/terminos" target="_blank">Términos</a>, la <a href="#/legal/privacidad" target="_blank">Política de privacidad</a>, las <a href="#/legal/reembolsos" target="_blank">Reembolsos y cambios</a> y el <a href="#/legal/uso-aceptable" target="_blank">Uso aceptable</a>.</span></label><label class="chk"><input type="checkbox" name="consent"> <span>Quiero recibir novedades y ofertas por email, SMS o WhatsApp (opcional).</span></label>' : ""}
         <button class="btn" type="submit">${reg ? "Crear cuenta" : "Entrar"}</button><div class="msg" role="status"></div>
       </form>
       <p class="switch">${team ? '<a href="#/equipo/registro">Primer acceso o invitación</a> · <a href="#/login">Soy cliente</a>' : reg ? '¿Ya tienes cuenta? <a href="#/login">Entra aquí</a>' : '¿Primera vez? <a href="#/registro">Crea tu cuenta</a>'}</p>
@@ -308,6 +311,7 @@
         <div class="labels"><span>Recibido</span><span>En producción</span><span>Listo</span></div></div>
       ${o.brief ? `<small>Tu brief: ${esc(o.brief)}</small>` : ""}
       <small>Pago: <b>${o.payStatus === "pagado" ? "Pagado ✅" : "Pendiente" + (PAYM[o.payMethod] ? " · " + PAYM[o.payMethod] : "")}</b> · Ref. ${esc(refOf(o))}</small>
+      ${o.review === "pendiente" ? `<div class="rvbox"><b>⏳ Tu trabajo está listo para revisar</b><p class="muted">Descarga los archivos, comprueba que todo esté bien y dinos si lo apruebas o si quieres cambios.</p><div class="row"><button class="btn sm" data-action="rv-ok" data-id="${esc(o.id)}">✅ Aprobar</button><button class="btn sm ghost" data-action="rv-open" data-id="${esc(o.id)}">✏️ Pedir cambios</button></div><form class="chat-in" data-form="rv-chg" data-id="${esc(o.id)}" hidden novalidate><input name="note" maxlength="900" placeholder="¿Qué quieres cambiar?" autocomplete="off"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div>` : o.review === "aceptado" ? '<span class="rvb rv-ok">✅ Aprobado por ti</span>' : o.review === "cambios" ? `<span class="rvb rv-chg">✏️ Cambios solicitados${o.reviewNote ? ": " + esc(o.reviewNote) : ""} · estamos con ello</span>` : ""}
       <div class="row">${o.payStatus !== "pagado" && o.payMethod === "transferencia" ? `<a class="btn sm ghost" href="#/panel/pagos">Datos de pago</a>` : ""}${o.status === "listo" ? `<button class="btn sm" data-action="download" data-order="${esc(o.id)}">⬇ Descargar archivos</button>` : ""}
         ${withDemo && C.DEMO_MODE && !S.hasStaff() && o.status !== "listo" ? `<button class="btn sm ghost" data-action="advance" data-order="${esc(o.id)}">Avanzar estado (demo)</button>` : ""}</div>
     </div>`;
@@ -368,19 +372,13 @@
         <div class="chat"><div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === "client" ? "me" : "team"}"><small>${m.from === "client" ? "Tú" : esc(m.by || "CreatiMediaPro")} · ${timeLabel(m.ts)}</small>${m.text ? `<p>${esc(m.text)}</p>` : ""}${(m.files || []).length ? `<div class="atts">${m.files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : ""}</div>`).join("") : `<div class="empty">Aún no hay mensajes. Escríbenos cuando quieras.</div>`}</div>
         <form class="chat-in" data-form="message" novalidate><input name="text" placeholder="Escribe tu mensaje…" autocomplete="off" maxlength="800"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div>`;
     } else if (tab === "llamadas") {
-      const past = calls.filter((c) => !(c.status === "solicitada" && c.date >= today));
-      body = `<div class="ph"><div><h2>Llamadas</h2><p>Reserva una llamada con nuestro equipo.</p></div></div>
-        ${demoNote("Horarios de ejemplo. Con GHL conectado se mostrará la disponibilidad real del calendario.")}
-        <div class="two"><form class="f card" data-form="call" novalidate>
-          <h3>Solicitar llamada</h3>
-          <label>Día<select name="date">${slotDays(10).map((d) => `<option value="${d}">${esc(dayLabel(d))}</option>`).join("")}</select></label>
-          <label>Hora<select name="time">${SLOTS.map((t) => `<option>${t}</option>`).join("")}</select></label>
-          <label>Tema<select name="topic"><option>Estado de un pedido</option><option>Nuevo proyecto</option><option>Packs mensuales</option><option>Otro</option></select></label>
-          <label>Notas (opcional)<textarea name="notes" rows="3" maxlength="400"></textarea></label>
-          <button class="btn" type="submit">Solicitar llamada</button><div class="msg" role="status"></div></form>
-          <div><h3 class="shop-h" style="margin-top:0">Próximas</h3><div class="list">${upcoming.length ? upcoming.map((c) => `<div class="order"><div class="top"><div><h3>📞 ${esc(dayLabel(c.date))} · ${esc(c.time)}</h3><small>${esc(c.topic)}</small></div><span class="badge produccion">Solicitada</span></div>
-              <small>Te confirmaremos la hora por mensaje o email.</small><div class="row"><button class="btn sm ghost" data-action="cancel-call" data-id="${esc(c.id)}">Cancelar</button></div></div>`).join("") : `<div class="empty">No tienes llamadas pendientes.</div>`}</div>
-          ${past.length ? `<h3 class="shop-h">Historial</h3><div class="list">${past.map((c) => `<div class="file"><span class="ic">📞</span><div><b>${esc(dayLabel(c.date))} · ${esc(c.time)}</b><br><small>${esc(c.topic)} · ${c.status === "cancelada" ? "Cancelada" : "Realizada"}</small></div></div>`).join("")}</div>` : ""}</div></div>`;
+      const nowT = Date.now(), bks = S.bookings(), up = bks.filter((x) => x.status === "confirmada" && new Date(x.end) > nowT).sort((p, q) => p.start.localeCompare(q.start)), pastB = bks.filter((x) => !up.includes(x)).sort((p, q) => q.start.localeCompare(p.start)).slice(0, 8);
+      const card = (x, live) => { const hn = S.hostName(x.hostId); return `<div class="order"><div class="top"><div><h3>📹 ${new Date(x.start).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" })} · ${new Date(x.start).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}</h3><small>Con ${esc(hn)} · 20 min${x.topic ? " · " + esc(x.topic) : ""}</small></div>${live ? "" : `<span class="badge">${x.status === "cancelada" ? "Cancelada" : "Realizada"}</span>`}</div>
+        ${live ? `<div class="row"><a class="btn sm" target="_blank" rel="noopener" href="${esc(x.room)}">Unirse a la videollamada</a><a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(gcalUrl(x, hn))}">Añadir a Google Calendar</a><button class="btn sm ghost" data-action="bkc" data-id="${esc(x.id)}">Cancelar</button></div>` : ""}</div>`; };
+      body = `<div class="ph"><div><h2>Videollamadas</h2><p>Reserva 20 minutos con nuestro equipo para resolver tus dudas.</p></div></div>
+        ${S.cloud ? `<div class="two" style="align-items:start"><div><h3 class="shop-h" style="margin-top:0">Reservar</h3>${bookingWidget()}</div>
+          <div><h3 class="shop-h" style="margin-top:0">Próximas</h3><div class="list">${up.length ? up.map((x) => card(x, true)).join("") : '<div class="empty">No tienes videollamadas pendientes.</div>'}</div>
+          ${pastB.length ? `<h3 class="shop-h">Historial</h3><div class="list">${pastB.map((x) => card(x, false)).join("")}</div>` : ""}</div></div>` : demoNote("Las videollamadas funcionan con el servidor real.")}`;
     } else if (tab === "tienda") {
       body = `<div class="ph"><div><h2>Tienda</h2><p>Contrata servicios sueltos o suscríbete a un pack.</p></div></div>
         <h3 class="shop-h">Servicios</h3><div class="posters tight">${D.services.map((s) => poster(s)).join("")}</div>
@@ -487,7 +485,7 @@
             <div class="row"><button class="btn ghost" data-action="theme-set" data-theme="light">☀️ Claro</button><button class="btn ghost" data-action="theme-set" data-theme="dark">🌙 Oscuro</button></div>
             <hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><button class="btn ghost" data-action="logout">Cerrar sesión</button></div></div>`;
     } else {
-      const nextCall = upcoming[0], c0 = D.courses[0], st0 = courseStat(user.id, c0);
+      const nb = S.bookings().filter((x) => x.status === "confirmada" && new Date(x.end) > Date.now()).sort((p, q) => p.start.localeCompare(q.start))[0], nextCall = nb ? { date: dkey(new Date(nb.start)), time: new Date(nb.start).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) } : upcoming[0], c0 = D.courses[0], st0 = courseStat(user.id, c0);
       body = `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>Aquí tienes todo bajo control.</p></div><a class="btn sm" href="#/panel/tienda">+ Nuevo pedido</a></div>
         ${bList.find((b) => !b.read) ? `<a class="bnotice" href="#/panel/novedades"><span>${(BK[bList.find((b) => !b.read).kind] || BK.aviso)[0]}</span><div><b>${esc(bList.find((b) => !b.read).title)}</b><small>${bUnread > 1 ? "y " + (bUnread - 1) + " más para ti" : "Nuevo para ti"} · Ver</small></div></a>` : ""}
         <div class="stats">
@@ -583,6 +581,71 @@
     return `<dl class="paydl">${i.holder ? `<dt>Titular</dt><dd>${esc(i.holder)}</dd>` : ""}${i.bank ? `<dt>Banco</dt><dd>${esc(i.bank)}</dd>` : ""}${i.iban ? `<dt>IBAN</dt><dd><code>${esc(i.iban)}</code></dd>` : ""}${ref ? `<dt>Concepto</dt><dd><code>${esc(ref)}</code></dd>` : ""}</dl>${i.note ? `<p class="muted">${esc(i.note)}</p>` : ""}`;
   };
 
+  /* ---------- reservas de videollamada ---------- */
+  const bk = { hosts: null, host: null, slots: [], day: null, pick: null };
+  const dkey = (d) => d.toLocaleDateString("sv");
+  const gcalUrl = (b, who) => { const f = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ""); return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Videollamada " + C.BRAND + (who ? " con " + who : "")) + "&dates=" + f(b.start) + "/" + f(b.end) + "&details=" + encodeURIComponent((b.topic || "") + "\nEnlace: " + b.room) + "&location=" + encodeURIComponent(b.room); };
+  const bookingWidget = () => `<div class="bk card" id="bk"><p class="muted">Cargando horarios…</p></div>`;
+  async function bkLoad() {
+    const to = new Date(Date.now() + 14 * 864e5);
+    bk.slots = (await S.freeSlots(bk.host, dkey(new Date()), dkey(to))).map((x) => new Date(x).toISOString());
+    const days = [...new Set(bk.slots.map((x) => dkey(new Date(x))))];
+    if (!days.includes(bk.day)) bk.day = days[0] || null;
+    if (bk.pick && !bk.slots.includes(bk.pick)) bk.pick = null;
+  }
+  async function bkInit() {
+    if (!document.getElementById("bk")) return;
+    try {
+      if (!bk.hosts) {
+        bk.hosts = await S.hostsPublic();
+        try { const sv = JSON.parse(sessionStorage.getItem("cmp.bk") || "null"); if (sv && bk.hosts.some((h) => h.id === sv.host)) { bk.host = sv.host; bk.pick = sv.start; bk.day = sv.day; } } catch (e) {}
+      }
+      if (!bk.host && bk.hosts.length) bk.host = bk.hosts[0].id;
+      if (bk.host) await bkLoad();
+    } catch (e) { bk.hosts = bk.hosts || []; }
+    bkRender();
+  }
+  function bkRender() {
+    const el = document.getElementById("bk"); if (!el) return;
+    if (!bk.hosts || !bk.hosts.length) { el.innerHTML = `<p>Estamos preparando la agenda de videollamadas. Mientras tanto, escríbenos y te respondemos enseguida.</p><div class="row"><a class="btn sm" href="#/contacto">Escribir un mensaje</a></div>`; return; }
+    const user = S.user(), days = [...new Set(bk.slots.map((x) => dkey(new Date(x))))].slice(0, 14);
+    const hostBtns = bk.hosts.length > 1 ? `<div class="chips-f">${bk.hosts.map((h) => `<button type="button" class="chip-f ${h.id === bk.host ? "on" : ""}" data-action="bk-host" data-id="${esc(h.id)}">${esc(h.name)} · ${esc(h.title)}</button>`).join("")}</div>` : `<p class="muted">Con <b>${esc(bk.hosts[0].name)}</b> · ${esc(bk.hosts[0].title)}</p>`;
+    const lbl = (k) => new Date(k + "T12:00:00").toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" });
+    const times = bk.slots.filter((x) => dkey(new Date(x)) === bk.day);
+    let confirm = "";
+    if (bk.pick) {
+      const when = new Date(bk.pick).toLocaleString("es", { dateStyle: "full", timeStyle: "short" });
+      confirm = `<div class="bk-sum"><b>📹 ${esc(when)}</b> · 20 min</div>` + (user && !S.isStaff(user)
+        ? `<label>¿Sobre qué quieres hablar? (opcional)<textarea id="bk-topic" rows="2" maxlength="400" placeholder="Ej.: dudas sobre el flyer animado o la tienda online"></textarea></label><button class="btn" data-action="bk-confirm">Confirmar videollamada</button>`
+        : user ? '<p class="muted">Las cuentas del equipo no reservan. Usa una cuenta de cliente.</p>'
+        : `<p class="muted">Para confirmar necesitas una cuenta (es gratis). Tu horario se guarda.</p><div class="row"><a class="btn" data-action="bk-auth" href="#/registro">Crear cuenta</a><a class="btn ghost" data-action="bk-auth" href="#/login">Ya tengo cuenta</a></div>`);
+    }
+    el.innerHTML = `${hostBtns}${days.length ? `<div class="bk-days">${days.map((k) => `<button type="button" class="bk-day ${k === bk.day ? "on" : ""}" data-action="bk-day" data-day="${k}">${esc(lbl(k))}</button>`).join("")}</div>
+      <div class="bk-times">${times.map((x) => `<button type="button" class="bk-time ${x === bk.pick ? "on" : ""}" data-action="bk-slot" data-iso="${esc(x)}">${new Date(x).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}</button>`).join("")}</div>
+      <small class="muted">Horarios en tu zona horaria (${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}). Videollamada de 20 minutos.</small>${confirm}` : '<p class="muted" style="margin-top:12px">No hay horarios libres en los próximos días. Vuelve a mirar pronto o escríbenos por el chat.</p>'}`;
+  }
+  async function bkAction(act, t) {
+    if (act === "bk-host") { bk.host = t.dataset.id; bk.pick = null; await bkLoad(); }
+    else if (act === "bk-day") { bk.day = t.dataset.day; bk.pick = null; }
+    else if (act === "bk-slot") { bk.pick = t.dataset.iso; }
+    else if (act === "bk-auth") { try { sessionStorage.setItem("cmp.bk", JSON.stringify({ host: bk.host, start: bk.pick, day: bk.day })); sessionStorage.setItem("cmp.next", "panel/llamadas"); } catch (e) {} return; }
+    else if (act === "bk-confirm") {
+      const tp = document.getElementById("bk-topic"); t.disabled = true;
+      const r = await S.bookSlot(bk.host, bk.pick, tp ? tp.value.trim() : "");
+      if (!r.ok) { toast(r.error); t.disabled = false; await bkLoad(); return bkRender(); }
+      bk.pick = null; try { sessionStorage.removeItem("cmp.bk"); } catch (e) {}
+      toast("¡Videollamada confirmada! 📹"); return location.hash === "#/panel/llamadas" ? route(true) : go("panel/llamadas");
+    }
+    bkRender();
+  }
+
+  function cookieBar() {
+    try { if (localStorage.getItem("cmp.cookies") || document.getElementById("cookiebar")) return; } catch (e) { return; }
+    const d = document.createElement("div"); d.id = "cookiebar"; d.className = "cookiebar"; d.setAttribute("role", "region"); d.setAttribute("aria-label", "Aviso de cookies");
+    d.innerHTML = `<p>Usamos solo almacenamiento técnico necesario (sesión, carrito y tema). No usamos cookies de publicidad ni de seguimiento. <a href="#/legal/cookies">Más info</a> · <a href="#/legal/privacidad">Privacidad</a></p><button class="btn sm" data-action="cookies-ok">Entendido</button>`;
+    document.body.appendChild(d);
+  }
+
   /* ---------- carrito ---------- */
   const cartGet = () => { try { return JSON.parse(localStorage.getItem("cmp.cart") || "[]").filter((i) => getProduct(i.id)); } catch (e) { return []; } };
   const cartSet = (c) => { try { localStorage.setItem("cmp.cart", JSON.stringify(c)); } catch (e) {} };
@@ -609,10 +672,11 @@
       <div class="card">${items.map((x, n) => `<div class="tr2 cartrow"><span><b>${esc(x.p.item.title)}</b><br><small>${esc(x.t.title)}${x.i.brief ? " · " + esc(x.i.brief.slice(0, 80)) : ""}</small></span><span class="row"><b>${money(x.t.price)}${x.t.per === "mes" ? "/mes" : ""}</b><button class="btn sm ghost" data-action="cart-rm" data-n="${n}" aria-label="Quitar">✕</button></span></div>`).join("")}
         <div class="tr2" style="margin-top:8px"><span><b>Total</b>${monthly ? '<br><small>Las suscripciones se cobran cada mes</small>' : ""}</span><b style="font-size:1.3rem">${money(once + monthly)}</b></div></div>
       <div class="card f" style="margin-top:16px"><label>Cuéntanos tu idea para estos pedidos (opcional)<textarea data-flow="cartnote" rows="3" maxlength="800" placeholder="Nombre de tu negocio, estilo, referencias…">${esc(sessionStorage.getItem("cmp.cartnote") || "")}</textarea></label></div>
-      <h3 style="margin-top:20px">Cómo quieres continuar</h3>${pay}<p style="margin-top:16px"><a href="#/servicios">← Seguir comprando</a></p></div></section>`;
+      <h3 style="margin-top:20px">Cómo quieres continuar</h3>${user && !S.isStaff(user) ? `<label class="chk termsbox"><input type="checkbox" id="terms-ok"> <span>He leído y acepto los <a href="#/legal/terminos" target="_blank">Términos</a> y la <a href="#/legal/reembolsos" target="_blank">política de reembolsos y cambios</a>.</span></label>` : ""}${pay}<p style="margin-top:16px"><a href="#/servicios">← Seguir comprando</a></p></div></section>`;
   }
   function cartCheckout(method) {
     const user = S.user(), items = cartGet().map(cartLine); if (!user || !items.length || S.isStaff(user)) return;
+    const tk = document.getElementById("terms-ok"); if (tk && !tk.checked) return toast("Acepta los términos para continuar.");
     const note = (sessionStorage.getItem("cmp.cartnote") || "").slice(0, 800), refs = []; let total = 0;
     items.forEach((x) => {
       const title = `${x.p.item.title} — ${x.t.title}`, brief = [x.i.brief, note].filter(Boolean).join("\n").slice(0, 1800);
@@ -659,7 +723,7 @@
     } else {
       const sum = `<div class="card fsum"><div><small>Tu selección</small><h3>${esc(it.title)} — ${esc(tier.title)}</h3>${flow.brief ? `<p class="muted">${esc(flow.brief.length > 160 ? flow.brief.slice(0, 160) + "…" : flow.brief)}</p>` : ""}</div><div class="tp big">${price(tier)}</div></div>`;
       main = `<h2 class="fh">¿Cómo quieres seguir?</h2>${sum}` + (user
-        ? `<div class="methods">
+        ? `${`<label class="chk termsbox"><input type="checkbox" id="terms-ok"> <span>He leído y acepto los <a href="#/legal/terminos" target="_blank">Términos</a> y la <a href="#/legal/reembolsos" target="_blank">política de reembolsos y cambios</a>.</span></label>`}<div class="methods">
             <button type="button" class="method" data-action="f-talk" ${flow.busy ? "disabled" : ""}><span>💬</span><div><b>Hablar con vosotros primero</b><small>Abrimos el chat con tu consulta ya escrita. Sin compromiso.</small></div></button>
             <button type="button" class="method" data-action="f-transfer" ${flow.busy ? "disabled" : ""}><span>🏦</span><div><b>Pagar por transferencia</b><small>Creamos tu pedido y te mostramos los datos para transferir.</small></div></button>
             <button type="button" class="method" data-action="f-ask" ${flow.busy ? "disabled" : ""}><span>🧾</span><div><b>Que me indiquéis cómo pagar</b><small>Creamos tu pedido y te explicamos por mensaje los métodos de pago.</small></div></button>
@@ -695,6 +759,7 @@
     else if (act === "f-step") flow.step = Math.min(flow.step, Number(t.dataset.step));
     else if (act === "f-auth") { try { sessionStorage.setItem("cmp.next", "producto/" + flow.id); } catch (e) {} saveFlow(); return go(t.dataset.mode); }
     else if (user && !flow.busy && /^f-(talk|transfer|ask|buy)$/.test(act)) {
+      const tk = document.getElementById("terms-ok"); if (act !== "f-talk" && tk && !tk.checked) return toast("Acepta los términos para continuar.");
       flow.busy = true;
       const prod = getProduct(flow.id), tier = prod.tiers.find((x) => x.id === flow.tier) || prod.tiers[0];
       const label = `${prod.item.title} — ${tier.title} (${money(tier.price)}${tier.per === "mes" ? "/mes" : ""})`;
@@ -714,7 +779,7 @@
   }
 
   /* ---------- router ---------- */
-  const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto", "trabajo"];
+  const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto", "trabajo", "reservar"];
   function route(keep) {
     const [a, b, c] = (location.hash || "#/").replace(/^#\/?/, "").split("/");
     const user = S.user();
@@ -729,12 +794,15 @@
       if (!user || !S.isStaff(user)) { go(S.hasStaff() ? "equipo" : "equipo"); return; }
       html = window.CMP_ADMIN.render(b || "resumen", c, user);
     } else if (a === "equipo") {
-      if (user && S.isStaff(user)) { go("admin"); return; }
-      html = nav(user) + (b === "registro" || !S.hasStaff() ? window.CMP_ADMIN.setupView() : authView("login", true)) + footer();
+      if (user && S.isStaff(user) && b !== "invitacion") { go("admin"); return; }
+      html = nav(user) + (b === "invitacion" ? window.CMP_ADMIN.inviteView() : b === "registro" || !S.hasStaff() ? window.CMP_ADMIN.setupView() : authView("login", true)) + footer();
     } else if ((a === "afiliados" || a === "revendedores") && brand) {
       go(""); return;
     } else if (a === "afiliados") {
       html = nav(user) + affiliatesPage(user) + footer();
+    } else if (a === "legal") {
+      const pg = window.CMP_LEGAL && window.CMP_LEGAL.page(b); if (!pg) { go("legal/terminos"); return; }
+      html = nav(user) + pg + footer();
     } else if (a === "carrito") {
       html = nav(user) + cartPage(user) + footer();
     } else if (a === "revendedores") {
@@ -753,7 +821,7 @@
     $app.innerHTML = html;
     if (!keep) window.scrollTo(0, 0);
     if (ANCHORS.includes(a)) { const el = document.getElementById(a); if (el) el.scrollIntoView(); }
-    observe();
+    observe(); bkInit(); cookieBar();
     const log = document.getElementById("chatlog"); if (log) log.scrollTop = log.scrollHeight;
   }
   let io;
@@ -784,12 +852,17 @@
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
+    else if (act === "cookies-ok") { try { localStorage.setItem("cmp.cookies", "1"); } catch (e) {} const c = document.getElementById("cookiebar"); c && c.remove(); }
+    else if (act.startsWith("bk-")) bkAction(act, t);
     else if (act === "cart-add") { if (!flow) return; const c = cartGet(); c.push({ id: flow.id, tier: flow.tier, brief: (flow.brief || "").trim().slice(0, 300) }); cartSet(c); toast("Añadido al carrito 🛒"); flow = null; saveFlow(); go("carrito"); }
     else if (act === "cart-rm") { const c = cartGet(); c.splice(Number(t.dataset.n), 1); cartSet(c); route(true); }
     else if (act === "cart-auth") { try { sessionStorage.setItem("cmp.next", "carrito"); } catch (e) {} }
     else if (/^cart-(transfer|ask|buy)$/.test(act)) cartCheckout(act === "cart-transfer" ? "transferencia" : act === "cart-ask" ? "consultar" : "pasarela");
     else if (act.startsWith("f-")) flowAction(act, t);
     else if (act === "lesson") { const u = S.user(); if (u) { S.toggleLesson(u.id, t.dataset.course, t.dataset.lesson); route(true); } }
+    else if (act === "bkc") { if (confirm("¿Cancelar esta videollamada?")) { S.cancelBooking(t.dataset.id); toast("Videollamada cancelada"); route(true); } }
+    else if (act === "rv-ok") { S.reviewOrder(t.dataset.id, "aceptado").then((r) => { toast(r.ok ? "¡Gracias! Trabajo aprobado ✅" : r.error); if (r.ok) route(true); }); }
+    else if (act === "rv-open") { const fm = document.querySelector('[data-form="rv-chg"][data-id="' + t.dataset.id + '"]'); if (fm) { fm.hidden = !fm.hidden; const i = fm.querySelector("input"); i && i.focus(); } }
     else if (act === "cancel-call") { S.cancelCall(t.dataset.id); route(true); }
   });
 
@@ -813,7 +886,7 @@
       } else if (kind === "register") {
         if (!d.name || !emailOk || !d.phone) return say("Completa nombre, email y teléfono.", "err");
         if ((d.password || "").length < 8) return say("La contraseña debe tener al menos 8 caracteres.", "err");
-        if (!f.consent.checked) return say("Debes aceptar el consentimiento.", "err");
+        if (!f.terms.checked) return say("Debes aceptar los términos y la política de privacidad para crear la cuenta.", "err");
         const r = await S.register(d);
         if (!r.ok) return say(r.error, "err");
         notify("registro", { first_name: d.name.trim().split(/\s+/)[0], last_name: d.name.trim().split(/\s+/).slice(1).join(" "), email: d.email, phone: d.phone });
@@ -831,6 +904,9 @@
         S.sendMessage(user.id, text, C.DEMO_MODE);
         notify("mensaje", { email: user.email, phone: user.phone, first_name: user.name, message: text });
         route(true); const inp = document.querySelector("[data-form=message] input"); inp && inp.focus();
+      } else if (kind === "rv-chg") {
+        const note = (d.note || "").trim(); if (!note) return say("Cuéntanos qué quieres cambiar.", "err");
+        const r = await S.reviewOrder(f.dataset.id, "cambios", note); if (!r.ok) return say(r.error, "err"); toast("Cambios solicitados ✅ El equipo ya lo sabe."); route(true);
       } else if (kind === "call") {
         const user = S.user(); if (!user) return;
         S.requestCall(user.id, { date: d.date, time: d.time, topic: d.topic, notes: (d.notes || "").trim() });

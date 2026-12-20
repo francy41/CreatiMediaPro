@@ -206,5 +206,5 @@
     { id: "n3", example: true, tag: "Servicio", date: day(12), title: "Música y spots personalizados, más rápido", body: "Mejoramos los plazos de entrega de jingles y spots publicitarios." }
   ];
 
-  window.CMP_DATA = { services, packs, art, courses, news };
+  window.CMP_DATA = { services, packs, art, courses, news, TERMS_VERSION: "2026-12" };
 })();

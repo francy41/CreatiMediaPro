@@ -2,12 +2,21 @@
 (function () {
   const S = window.CMP_STORE, C = window.CMP_CONFIG, D = window.CMP_DATA;
   let esc, money, fdate, toast, go, route, theme, themeIcon;
-  const init = () => ({ esc, money, fdate, toast, go, route, theme, themeIcon } = window.CMP_UI);
+  let hidePay = false;
+  const init = () => { ({ esc, money, fdate, toast, go, route, theme, themeIcon } = window.CMP_UI); if (hidePay) money = () => "•••"; };
   const ini = (n) => String(n || "?").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
   const tm = (t) => new Date(t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
   const dtm = (t) => new Date(t).toLocaleDateString("es", { day: "numeric", month: "short" }) + " " + tm(t);
   const SL = { recibido: "Nuevo", produccion: "En producción", listo: "Entregado" };
-  const ROLE = { owner: "Superadmin", worker: "Trabajador" };
+  const ROLE = { owner: "Superadmin", admin: "Administrador", worker: "Trabajador" };
+  const PERMS = [["pedidos", "📦", "Pedidos y entregas"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["estadisticas", "📈", "Estadísticas"], ["pagos", "💳", "Ver pagos e importes"], ["agenda", "📅", "Agenda de videollamadas"]];
+  const DEFP = { admin: PERMS.map((p) => p[0]), worker: ["pedidos", "mensajes", "chat", "agenda"] };
+  const TABPERM = { pedidos: "pedidos", mensajes: "mensajes", chat: "chat", clientes: "clientes", estadisticas: "estadisticas", agenda: "agenda" };
+  const can = (u, p) => !!u && (!S.cloud || u.role === "owner" || (u.perms || []).includes(p));
+  const REVL = { pendiente: ["⏳ Pendiente de verificación", "rv-pend"], aceptado: ["✅ Aceptado por el cliente", "rv-ok"], cambios: ["✏️ Cambios solicitados", "rv-chg"] };
+  const revBadge = (o) => (o && o.review && REVL[o.review] ? `<span class="rvb ${REVL[o.review][1]}">${REVL[o.review][0]}${o.review === "cambios" && o.reviewNote ? ": " + esc(o.reviewNote) : ""}</span>` : "");
+  const gcal = (b, who) => { const f = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ""); return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Videollamada CreatiMediaPro" + (who ? " · " + who : "")) + "&dates=" + f(b.start) + "/" + f(b.end) + "&details=" + encodeURIComponent((b.topic || "") + "\nEnlace: " + b.room) + "&location=" + encodeURIComponent(b.room); };
+  const TZS = ["Europe/Madrid", "Europe/London", "America/New_York", "America/Chicago", "America/Los_Angeles", "America/Mexico_City", "America/Bogota", "America/Lima", "America/Santiago", "America/Argentina/Buenos_Aires", "America/Santo_Domingo", "America/Caracas"];
   const me = () => S.user();
   const attach = (files) => (files && files.length ? `<div class="atts">${files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : "");
   const okUrl = (u) => /^(https?:\/\/|data:(image|video)\/)/i.test(u || "");
@@ -24,7 +33,7 @@
 
   const PAYL = { pendiente: "Sin elegir todavía", transferencia: "Transferencia", consultar: "Quiere que le indiquemos cómo pagar", pasarela: "Compra directa (pasarela pendiente)" };
   const tierRow = (t) => `<div class="tier-row" data-tid="${esc(t.id || "")}"><div class="tr-top"><input class="t-title" placeholder="Nombre (ej. 4 flyers al mes)" value="${esc(t.title || "")}"><input class="t-price" type="number" min="0" step="1" placeholder="Precio" value="${t.price == null ? "" : esc(t.price)}"><select class="t-per"><option value="único" ${t.per !== "mes" ? "selected" : ""}>Pago único</option><option value="mes" ${t.per === "mes" ? "selected" : ""}>Cada mes</option></select><label class="t-hot"><input type="checkbox" class="t-hotc" ${t.hot ? "checked" : ""}> Destacada</label><button type="button" class="btn sm ghost" data-action="a-rmtier">Quitar</button></div><input class="t-desc" placeholder="Descripción corta" value="${esc(t.desc || "")}"><textarea class="t-inc" rows="3" placeholder="Qué incluye (uno por línea)">${esc((t.includes || []).join("\n"))}</textarea></div>`;
-  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["revendedores", "🏷️", "Marca blanca", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
+  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["agenda", "📅", "Agenda"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas"], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["revendedores", "🏷️", "Marca blanca", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
     return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
@@ -33,7 +42,7 @@
   }
   function shell(tab, body, user) {
     const un = S.staffUnread(), tu = S.teamUnreadAll(user.id);
-    const items = NAV.filter((n) => !n[3] || user.role === "owner");
+    const items = NAV.filter((n) => n[3] ? user.role === "owner" : !TABPERM[n[0]] || can(user, TABPERM[n[0]]));
     return `${nav(user)}<div class="wrap panel adm"><aside class="side"><div class="who"><div class="av lg">${esc(ini(user.name))}</div><b>${esc(user.name)}</b><span>${ROLE[user.role]}</span></div>
       ${items.map(([k, ic, l]) => `<a href="#/admin${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}"><i class="ni">${ic}</i><span class="nl">${l}</span>${k === "mensajes" && un ? `<span class="cnt">${un}</span>` : ""}${k === "chat" && tu ? `<span class="cnt">${tu}</span>` : ""}</a>`).join("")}</aside><main>${body}</main></div>`;
   }
@@ -113,7 +122,7 @@
   function vPedido(user, o) {
     const c = S.userById(o.userId) || { name: "—", email: "", phone: "" };
     const msgs = S.messages(o.userId).slice(-6);
-    return `<div class="ph"><div><a class="back" href="#/admin/pedidos">← Pedidos</a><h2>${esc(o.title)}</h2><p>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${o.kind === "pack" || o.recurring ? "/mes" : ""}</p></div><span class="badge ${o.status}">${SL[o.status]}</span></div>
+    return `<div class="ph"><div><a class="back" href="#/admin/pedidos">← Pedidos</a><h2>${esc(o.title)}</h2><p>Pedido #${esc(o.id)} · ${fdate(o.createdAt)} · ${money(o.price)}${o.kind === "pack" || o.recurring ? "/mes" : ""}</p></div><span><span class="badge ${o.status}">${SL[o.status]}</span> ${revBadge(o)}</span></div>
       <div class="two">
         <div class="stack-v">
           <div class="card"><h3>Cliente</h3><p><b>${esc(c.name)}</b>${c.company ? " · " + esc(c.company) : ""}</p><small style="color:var(--mut)">${esc(c.email)}${c.phone ? " · " + esc(c.phone) : ""}</small><div class="row" style="margin-top:12px"><a class="btn sm ghost" href="#/admin/mensajes/${c.id}">💬 Abrir chat</a></div></div>
@@ -122,8 +131,8 @@
             <label>Estado<select data-change="a-status" data-id="${o.id}">${["recibido", "produccion", "listo"].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${SL[s]}</option>`).join("")}</select></label>
             <label>Responsable<select data-change="a-assign" data-id="${o.id}"><option value="">Sin asignar</option>${S.staff().filter((u) => u.active !== false).map((u) => `<option value="${u.id}" ${o.assignee === u.id ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select></label>
             <label>Fecha de entrega<input type="date" value="${esc(o.due || "")}" data-change="a-due" data-id="${o.id}"></label>
-            <label>Pago<select data-change="a-pay" data-id="${o.id}"><option value="pendiente" ${o.payStatus !== "pagado" ? "selected" : ""}>Pendiente de cobro</option><option value="pagado" ${o.payStatus === "pagado" ? "selected" : ""}>Pagado ✅</option></select></label>
-            <small style="color:var(--mut)">Método elegido: ${esc(PAYL[o.payMethod] || PAYL.pendiente)} · Ref. CMP-${esc(String(o.id).slice(0, 8).toUpperCase())}</small></div>
+            ${hidePay ? "" : `<label>Pago<select data-change="a-pay" data-id="${o.id}"><option value="pendiente" ${o.payStatus !== "pagado" ? "selected" : ""}>Pendiente de cobro</option><option value="pagado" ${o.payStatus === "pagado" ? "selected" : ""}>Pagado ✅</option></select></label>
+            <small style="color:var(--mut)">Método elegido: ${esc(PAYL[o.payMethod] || PAYL.pendiente)} · Ref. CMP-${esc(String(o.id).slice(0, 8).toUpperCase())}</small>`}</div>
           <div class="card"><h3>Notas internas</h3><small style="color:var(--mut)">Solo las ve el equipo.</small>
             <div class="feed" style="margin:10px 0">${(o.notes || []).map((n) => `<div><span>${dtm(n.ts)}</span> <b>${esc((S.userById(n.by) || {}).name || "")}</b>: ${esc(n.text)}</div>`).join("") || '<small style="color:var(--mut)">Sin notas.</small>'}</div>
             <form class="chat-in" data-form="a-note" data-id="${o.id}" novalidate><input name="text" placeholder="Añadir nota…" autocomplete="off"><button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form></div>
@@ -149,9 +158,10 @@
     return `<div class="ph"><div><h2>Chat con clientes</h2><p>Habla con tus compradores y envíales los trabajos.</p></div></div>
       <div class="inbox"><div class="threads">${th.length ? th.map((t) => { const u = S.userById(t.userId); return `<a class="thread ${t.userId === cur ? "on" : ""}" href="#/admin/mensajes/${t.userId}"><span class="av">${esc(ini(u.name))}</span><div><b>${esc(u.name)}</b><small>${esc(t.last.text || (t.last.files && t.last.files.length ? "📎 Archivo" : ""))}</small></div>${t.userId !== cur && t.unread ? `<span class="cnt">${t.unread}</span>` : ""}</a>`; }).join("") : '<div class="empty" style="margin:12px">Aún no hay conversaciones.</div>'}</div>
       <div class="chat">${c ? `<div class="chat-head"><div><b>${esc(c.name)}</b><small>${esc(c.company || c.email)}</small></div><a class="btn sm ghost" href="#/admin/clientes/${c.id}">Ver cliente</a></div>
-        <div class="chat-log" id="chatlog">${msgs.map((m) => `<div class="bub ${m.from === "team" ? "me" : "team"}"><small>${m.from === "team" ? esc(m.by || "Equipo") : esc(c.name)} · ${dtm(m.ts)}</small><p>${esc(m.text)}</p>${attach(m.files)}</div>`).join("")}</div>
+        <div class="chat-log" id="chatlog">${(() => { const last = {}; msgs.forEach((m, i) => { if (m.from === "team" && m.orderId && m.files && m.files.length) last[m.orderId] = i; }); return msgs.map((m, i) => `<div class="bub ${m.from === "team" ? "me" : "team"}"><small>${m.from === "team" ? esc(m.by || "Equipo") : esc(c.name)} · ${dtm(m.ts)}</small><p>${esc(m.text)}</p>${attach(m.files)}${m.orderId && last[m.orderId] === i ? revBadge(S.order(m.orderId)) : ""}</div>`).join(""); })()}</div>
         <div class="tpls">${TPL.map((t) => `<button type="button" class="tpl" data-action="a-tpl" data-text="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-        <form class="chat-in" data-form="a-msg" data-user="${c.id}" novalidate><label class="clip" title="Adjuntar archivo">📎<input type="file" name="file"></label><input name="text" placeholder="Escribe un mensaje o adjunta un flyer…" autocomplete="off"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form>` : '<div class="empty" style="margin:20px">Selecciona una conversación.</div>'}</div></div>`;
+        <form class="chat-in" data-form="a-msg" data-user="${c.id}" novalidate><label class="clip" title="Adjuntar archivo">📎<input type="file" name="file"></label><input name="text" placeholder="Escribe un mensaje o adjunta un flyer…" autocomplete="off"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form>
+        ${(() => { const open = S.allOrders().filter((o) => o.userId === c.id && (o.status !== "listo" || o.review === "cambios")); return can(me(), "pedidos") ? `<details class="deliver"><summary>📦 Entregar un trabajo a ${esc(c.name.split(" ")[0])}</summary>${open.length ? `<form class="f" data-form="a-chatdeliver" data-user="${c.id}" novalidate><label>Pedido<select name="order">${open.map((o) => `<option value="${o.id}">${esc(o.title)}</option>`).join("")}</select></label><label>Archivos terminados (flyer, video, audio, PDF…)<input type="file" name="files" multiple></label><label>Mensaje (opcional)<textarea name="text" rows="2" placeholder="Aquí tienes tu diseño. ¿Lo apruebas o cambiamos algo?"></textarea></label><button class="btn sm" type="submit">Enviar entrega para verificación</button><div class="msg" role="status"></div></form>` : '<p class="muted" style="padding:8px">Este cliente no tiene pedidos pendientes de entregar.</p>'}</details>` : ""; })()}` : '<div class="empty" style="margin:20px">Selecciona una conversación.</div>'}</div></div>`;
   }
 
   /* ---------- Chat del equipo ---------- */
@@ -187,19 +197,52 @@
   }
 
   /* ---------- Equipo (superadmin) ---------- */
+  const permChecks = (sel, name) => PERMS.map(([k, ic, l]) => `<label class="chk"><input type="checkbox" name="${name || "perm"}" value="${k}" ${sel.includes(k) ? "checked" : ""}> ${ic} ${l}</label>`).join("");
+  const svcChecks = (sel) => `<div class="svcmode"><label class="chk"><input type="radio" name="svcmode" value="all" ${!sel ? "checked" : ""}> Todos los servicios</label><label class="chk"><input type="radio" name="svcmode" value="some" ${sel ? "checked" : ""}> Solo estos:</label></div><div class="svcgrid">${D.services.map((x) => `<label class="chk"><input type="checkbox" name="svc" value="${esc(x.id)}" ${sel && sel.includes(x.id) ? "checked" : ""}> ${esc(x.title)}</label>`).join("")}</div>`;
   function vEquipo() {
     const orders = S.allOrders();
-    return `<div class="ph"><div><h2>Equipo</h2><p>Gestiona a tus trabajadores y sus accesos.</p></div></div>
-      <div class="two"><div class="list">${S.staff().map((u) => { const mine = orders.filter((o) => o.assignee === u.id); return `<div class="order"><div class="top"><div class="who2"><span class="av lg">${esc(ini(u.name))}</span><div><h3>${esc(u.name)}</h3><small>${esc(u.email)}</small></div></div><span class="badge ${u.role === "owner" ? "listo" : "recibido"}">${ROLE[u.role]}</span></div>
-          <small>${mine.filter((o) => o.status !== "listo").length} en curso · ${mine.filter((o) => o.status === "listo").length} entregados ${u.active === false ? "· <b>Desactivado</b>" : ""}</small>
-          ${u.role !== "owner" ? `<div class="row"><button class="btn sm ghost" data-action="a-toggle-staff" data-id="${u.id}">${u.active === false ? "Reactivar" : "Desactivar"}</button></div>` : ""}</div>`; }).join("")}</div>
+    const member = (u) => { const mine = orders.filter((o) => o.assignee === u.id), owner = u.role === "owner";
+      return `<div class="order"><div class="top"><div class="who2"><span class="av lg">${esc(ini(u.name))}</span><div><h3>${esc(u.name || u.email)}</h3><small>${esc(u.email)}</small></div></div><span class="badge ${owner ? "listo" : "produccion"}">${ROLE[u.role]}</span></div>
+        <small>${mine.filter((o) => o.status !== "listo").length} en curso · ${mine.filter((o) => o.status === "listo").length} entregados ${u.active === false ? "· <b>Desactivado</b>" : ""} ${S.cloud && !S.staffAccepted(u.id) ? "· <b>Invitación enviada, pendiente de aceptar</b>" : ""}</small>
+        ${owner ? '<small style="display:block;margin-top:6px">Acceso total.</small>' : `<div class="permchips">${PERMS.filter((p) => (u.perms || []).includes(p[0])).map((p) => `<span class="pchip">${p[1]} ${p[2]}</span>`).join("") || '<small>Sin permisos asignados.</small>'}<span class="pchip">🧰 ${u.svcs ? u.svcs.length + " servicio(s)" : "Todos los servicios"}</span></div>
+        <details class="acc"><summary class="btn sm ghost">Editar acceso</summary><form class="f" data-form="a-access" data-id="${u.id}" novalidate>
+          <label>Rol<select name="role"><option value="worker" ${u.role === "worker" ? "selected" : ""}>Trabajador</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>Administrador</option></select></label>
+          <div class="permgrid">${permChecks(u.perms || [])}</div>${svcChecks(u.svcs)}<button class="btn sm" type="submit">Guardar acceso</button><div class="msg" role="status"></div></form></details>
+        <div class="row"><button class="btn sm ghost" data-action="a-toggle-staff" data-id="${u.id}">${u.active === false ? "Reactivar" : "Desactivar"}</button></div>`}</div>`; };
+    return `<div class="ph"><div><h2>Equipo</h2><p>Crea trabajadores y administradores y elige a qué puede acceder cada uno.</p></div></div>
+      <div class="two"><div class="list">${S.staff().map(member).join("")}</div>
         <div class="stack-v"><form class="f card" data-form="a-addstaff" novalidate><h3>${S.cloud ? "Invitar a un miembro" : "Añadir miembro"}</h3>
-          ${S.cloud ? "" : '<label>Nombre<input name="name" required></label>'}<label>Email<input name="email" type="email" required></label>
+          <label>Nombre<input name="name" required></label><label>Email<input name="email" type="email" required></label>
           ${S.cloud ? "" : '<label>Contraseña inicial (mín. 8)<input name="password" type="password" autocomplete="new-password" required></label>'}
-          <label>Rol<select name="role"><option value="worker">Trabajador</option><option value="owner">Superadmin</option></select></label>
-          <button class="btn" type="submit">${S.cloud ? "Generar invitación" : "Crear acceso"}</button><div class="msg" role="status"></div>
-          <small style="color:var(--mut)">${S.cloud ? "Te daremos un código. Pásaselo a esa persona: entra en «Acceso equipo» → «Primer acceso o invitación» con ese email y el código." : "Entra desde «Acceso equipo» (pie de la web) con ese email y contraseña."}</small></form>
-          ${S.cloud && S.invites().length ? `<div class="card"><h3>Invitaciones pendientes</h3><div class="list" style="margin-top:10px">${S.invites().map((i) => `<div class="file"><div><b>${esc(i.email)}</b><br><small>${ROLE[i.role]} · código: <code>${esc(i.code)}</code></small></div></div>`).join("")}</div></div>` : ""}</div></div>`;
+          <label>Rol<select name="role" data-change="a-roledef"><option value="worker">Trabajador</option><option value="admin">Administrador</option><option value="owner">Superadmin (acceso total)</option></select></label>
+          <div id="newperms"><b style="font-size:.85rem">¿Qué puede ver y hacer?</b><div class="permgrid">${permChecks(DEFP.worker)}</div><b style="font-size:.85rem">Servicios que puede ver</b>${svcChecks(null)}</div>
+          <button class="btn" type="submit">${S.cloud ? "Enviar invitación por correo" : "Crear acceso"}</button><div class="msg" role="status"></div>
+          <small style="color:var(--mut)">${S.cloud ? "Le llegará un correo con un enlace. Al abrirlo confirma que es su email y crea su propia contraseña. Los permisos los puedes cambiar cuando quieras." : "Entra desde «Acceso equipo» (pie de la web) con ese email y la contraseña inicial."}</small></form>
+          ${S.cloud && S.invites().length ? `<div class="card"><h3>Invitaciones sin enviar</h3><p class="muted">No se pudo enviar el correo. Pásales este código: entran en «Acceso equipo» → «Primer acceso o invitación».</p><div class="list" style="margin-top:10px">${S.invites().map((i) => `<div class="file"><div><b>${esc(i.email)}</b><br><small>${ROLE[i.role]} · código: <code>${esc(i.code)}</code></small></div></div>`).join("")}</div></div>` : ""}</div></div>`;
+  }
+
+  /* ---------- Agenda (videollamadas) ---------- */
+  const WD = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  function vAgenda(user) {
+    const h = S.myHost(), bks = S.bookings().filter((b) => b.status === "confirmada" && new Date(b.end) > new Date() && (user.role === "owner" || b.hostId === user.id));
+    const tzs = [...new Set([h ? h.tz : Intl.DateTimeFormat().resolvedOptions().timeZone].concat(TZS))];
+    const head = `<div class="ph"><div><h2>Agenda</h2><p>Define cuándo atiendes videollamadas de 20 minutos. Tus clientes las reservan desde su panel y desde la portada.</p></div></div>`;
+    if (!S.cloud) return head + '<div class="card"><p>La agenda funciona con el servidor real (Supabase).</p></div>';
+    const list = bks.length ? bks.map((b) => { const cl = S.userById(b.userId) || { name: "Cliente" }, hs = S.userById(b.hostId) || { name: "?" };
+      return `<div class="file"><span class="ic">📹</span><div><b>${esc(cl.name)}</b>${user.role === "owner" ? ` con <b>${esc(hs.name.split(" ")[0])}</b>` : ""}<br><small>${new Date(b.start).toLocaleString("es", { dateStyle: "full", timeStyle: "short" })} · 20 min${b.topic ? " · " + esc(b.topic) : ""}</small></div>
+        <div class="row"><a class="btn sm" target="_blank" rel="noopener" href="${esc(b.room)}">Unirse</a><a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(gcal(b, cl.name))}">Google Calendar</a><button class="btn sm ghost" data-action="a-bkcancel" data-id="${esc(b.id)}">Cancelar</button></div></div>`; }).join("") : '<p class="muted">No hay videollamadas reservadas.</p>';
+    return head + `<div class="two" style="align-items:start"><div class="stack-v">
+      <form class="f card" data-form="a-host" novalidate><h3>Mi disponibilidad</h3>
+        <label class="chk"><input type="checkbox" name="enabled" ${!h || h.enabled ? "checked" : ""}> Aceptar reservas</label>
+        <label>Título que ve el cliente<input name="title" maxlength="60" value="${esc(h ? h.title : "Consultas")}"></label>
+        <label>Zona horaria de tus horarios<select name="tz">${tzs.map((z) => `<option ${h && h.tz === z || (!h && z === tzs[0]) ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></label>
+        <label>Tu sala de videollamada fija (opcional: Meet, Zoom…)<input name="room" placeholder="https://meet.google.com/…" value="${esc(h ? h.room : "")}"></label>
+        <small class="muted">Si la dejas vacía, cada reserva crea una sala privada de Jitsi (gratis, sin cuenta).</small>
+        <button class="btn" type="submit">Guardar</button><div class="msg" role="status"></div></form>
+      <div class="card"><h3>Horarios semanales</h3>${h && h.slots.length ? h.slots.map((x) => `<div class="tr2"><span>${WD[x.weekday]} · ${esc(x.start)}–${esc(x.end)}</span><button class="btn sm ghost" data-action="a-avdel" data-id="${esc(x.id)}">Quitar</button></div>`).join("") : '<p class="muted">Aún no has añadido horarios.</p>'}
+        <form class="f" data-form="a-avail" novalidate style="margin-top:12px"><div class="row"><label style="flex:1">Día<select name="weekday">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}">${WD[d]}</option>`).join("")}</select></label><label style="flex:1">Desde<input type="time" name="start" value="10:00"></label><label style="flex:1">Hasta<input type="time" name="end" value="13:00"></label></div>
+        <button class="btn sm" type="submit">Añadir horario</button><div class="msg" role="status"></div></form></div></div>
+      <div class="card"><h3>Próximas videollamadas</h3><div class="list">${list}</div></div></div>`;
   }
 
   /* ---------- Estadísticas (superadmin) ---------- */
@@ -397,11 +440,18 @@
 
   /* ---------- API pública ---------- */
   function render(tab, sub, user) {
-    init();
+    hidePay = !can(user, "pagos"); init();
     const owner = user.role === "owner";
-    if (["equipo", "estadisticas", "contenido", "difusiones", "afiliados", "revendedores", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
-    const views = { revendedores: () => vRevendedores(), afiliados: () => vAfiliados(), difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
+    if (["equipo", "contenido", "difusiones", "afiliados", "revendedores", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
+    if (TABPERM[tab] && !can(user, TABPERM[tab])) tab = "resumen";
+    const views = { agenda: () => vAgenda(user), revendedores: () => vRevendedores(), afiliados: () => vAfiliados(), difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
     return shell(tab, (views[tab] || views.resumen)(), user);
+  }
+  function inviteView() {
+    init(); const u = me();
+    if (!u) return `<div class="wrap auth"><div class="narrow"><div class="eyebrow">Invitación</div><h2>Enlace no válido o caducado</h2><p class="lead">Pide al superadmin que te envíe una invitación nueva.</p><a class="btn" href="#/equipo">Ir al acceso del equipo</a></div></div>`;
+    return `<div class="wrap auth"><div class="narrow"><div class="eyebrow">Invitación verificada ✅</div><h2>Crea tu contraseña</h2><p class="lead">Hola ${esc((u.name || u.email).split(" ")[0])}, ya hemos comprobado que este correo es tuyo. Elige una contraseña para entrar al panel.</p>
+      <form class="f card" data-form="a-invitepass" novalidate><label>Contraseña (mín. 8)<input name="password" type="password" required autocomplete="new-password"></label><label>Repite la contraseña<input name="password2" type="password" required autocomplete="new-password"></label><button class="btn" type="submit">Guardar y entrar</button><div class="msg" role="status"></div></form></div></div>`;
   }
   function setupView() {
     init();
@@ -419,6 +469,7 @@
     init(); const u = me(); if (!u || !S.isStaff(u)) return;
     const id = el.dataset.id;
     if (act === "a-status") { S.setStatus(id, el.value, u.id); route(true); }
+    else if (act === "a-roledef") { const f = el.closest("form"), box = document.getElementById("newperms"); if (box) box.style.display = el.value === "owner" ? "none" : ""; const def = DEFP[el.value] || []; f.querySelectorAll('input[name="perm"]').forEach((c) => { c.checked = def.includes(c.value); }); }
     else if (act === "a-assign") { S.assign(id, el.value, u.id); route(true); }
     else if (act === "a-ghl-pipe") { G.draft.pipelineId = el.value; route(true); }
     else if (act === "a-pay") { S.setPayStatus(id, el.value); toast("Pago actualizado ✅"); route(true); }
@@ -441,6 +492,8 @@
     const id = el.dataset.id;
     if (act === "a-claim") { S.assign(id, u.id, u.id); const o = S.order(id); if (o && o.status === "recibido") S.setStatus(id, "produccion", u.id); toast("Pedido asignado a ti"); route(true); }
     else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
+    else if (act === "a-bkcancel") { if (confirm("¿Cancelar esta videollamada?")) { S.cancelBooking(id); toast("Videollamada cancelada"); route(true); } }
+    else if (act === "a-avdel") { S.delAvail(id).then(() => route(true)); }
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
     else if (act === "a-ghl-secret") { const a = new Uint8Array(24); crypto.getRandomValues(a); const v = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); const c = document.getElementById("ghl-secret"); if (c) c.textContent = v; }
     else if (act === "a-cseg") { document.querySelectorAll('[data-action="a-cseg"]').forEach((b) => b.classList.toggle("on", b === el)); applyClientFilter(); }
@@ -485,8 +538,26 @@
       if (r.pending) return say("Te enviamos un email para confirmar la cuenta. Confírmala y entra desde «Acceso equipo».", "ok");
       S.loginAs(r.user.id); toast(S.isStaff(r.user) ? "Acceso de equipo creado 🎉" : "Cuenta creada"); go(S.isStaff(r.user) ? "admin" : "panel"); return route();
     }
+    if (kind === "a-invitepass") {
+      if ((d.password || "").length < 8) return say("La contraseña debe tener al menos 8 caracteres.", "err");
+      if (d.password !== d.password2) return say("Las contraseñas no coinciden.", "err");
+      const r = await S.completeInvite(d.password); if (!r.ok) return say(r.error, "err");
+      S.inviteMode = false; toast("¡Listo! Bienvenido al equipo 🎉"); go(S.isStaff(r.user) ? "admin" : "panel"); return route();
+    }
     const u = me(); if (!u || !S.isStaff(u)) return;
     const owner = u.role === "owner", id = f.dataset.id;
+    const picked = (n) => [...f.querySelectorAll('input[name="' + n + '"]:checked')].map((x) => x.value);
+    const svcsSel = () => { const m = f.querySelector('input[name="svcmode"]:checked'); return m && m.value === "some" ? picked("svc") : null; };
+    if (kind === "a-host") { if (!can(u, "agenda")) return; const r = await S.saveHost({ enabled: !!d.enabled, title: d.title, tz: d.tz, room: (d.room || "").trim() }); if (!r.ok) return say(r.error, "err"); toast("Disponibilidad guardada ✅"); return route(true); }
+    if (kind === "a-avail") { if (!can(u, "agenda")) return; if (!S.myHost()) { const r0 = await S.saveHost({ enabled: true, title: "Consultas", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Madrid", room: "" }); if (!r0.ok) return say("Primero guarda tu disponibilidad (zona horaria).", "err"); } const r = await S.addAvail({ weekday: Number(d.weekday), start: d.start, end: d.end }); if (!r.ok) return say(r.error, "err"); return route(true); }
+    if (kind === "a-chatdeliver") {
+      if (!can(u, "pedidos")) return; const files = f.files ? [...f.files.files] : [];
+      if (!files.length) return say("Adjunta al menos un archivo.", "err");
+      if (files.some((x) => x.size > maxUp())) return say("Un archivo supera el límite de " + (maxUp() / 1e6).toFixed(1).replace(".0", "") + " MB.", "err");
+      try { say("Subiendo…"); const read = await Promise.all(files.map((x) => upl(x, "orders/" + d.order))); S.addFiles(d.order, read); S.deliver(d.order, u.id, (d.text || "").trim()); toast("Entrega enviada. Queda pendiente de verificación ✅"); route(true); }
+      catch (e) { say(e.message || "No se pudo subir.", "err"); }
+      return;
+    }
     if (kind === "a-note") { const t = (d.text || "").trim(); if (!t) return; S.addNote(id, t, u.id); route(true); }
     else if (kind === "a-msg") {
       const t = (d.text || "").trim(), file = f.file && f.file.files[0]; let files = [];
@@ -499,10 +570,13 @@
       if (file) { try { if (file.size > maxUp()) throw new Error("El archivo supera el límite."); files = [await upl(file, "team")]; } catch (e) { return say(e.message, "err"); } }
       if (!t && !files.length) return; S.teamSend(f.dataset.ch, u.id, t, files); route(true);
     } else if (!owner) return;
+    else if (kind === "a-access") { const role = d.role === "admin" ? "admin" : "worker"; await S.setAccess(id, role, picked("perm"), svcsSel()); toast("Acceso actualizado ✅"); route(true); }
     else if (kind === "a-addstaff") {
-      if (S.cloud) { if (!/^\S+@\S+\.\S+$/.test(d.email || "")) return say("Revisa el email.", "err"); const r = await S.addStaff(d); if (!r.ok) return say(r.error, "err"); toast("Invitación creada ✅"); return route(true); }
-      if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email || "") || (d.password || "").length < 8) return say("Revisa nombre, email y contraseña (mín. 8).", "err");
-      const r = await S.addStaff(d); if (!r.ok) return say(r.error, "err"); toast("Miembro añadido ✅"); route(true);
+      if (!/^\S+@\S+\.\S+$/.test(d.email || "")) return say("Revisa el email.", "err");
+      const payload = { email: d.email, name: d.name, role: d.role, perms: d.role === "owner" ? [] : picked("perm"), svcs: d.role === "owner" ? null : svcsSel() };
+      if (S.cloud) { say("Enviando invitación…"); const r = await S.addStaff(payload); if (!r.ok) return say(r.error, "err"); toast(r.emailed ? "Invitación enviada por correo ✅" : "Invitación creada, pero el correo no salió: usa el código"); return route(true); }
+      if (!(d.name || "").trim() || (d.password || "").length < 8) return say("Revisa nombre y contraseña (mín. 8).", "err");
+      const r = await S.addStaff(Object.assign(payload, { password: d.password })); if (!r.ok) return say(r.error, "err"); toast("Miembro añadido ✅"); route(true);
     } else if (kind === "a-service") {
       const svcCur = D.services.find((x) => x.id === id);
       const tiers = [...f.querySelectorAll(".tier-row")].map((r, i) => ({ id: r.dataset.tid || "t" + Date.now().toString(36) + i, title: r.querySelector(".t-title").value.trim().slice(0, 80), price: Math.min(50000, Math.max(0, Number(r.querySelector(".t-price").value) || 0)), per: r.querySelector(".t-per").value === "mes" ? "mes" : "único", desc: r.querySelector(".t-desc").value.trim().slice(0, 160), includes: r.querySelector(".t-inc").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 10), hot: r.querySelector(".t-hotc").checked })).filter((t) => t.title);
@@ -607,5 +681,5 @@
   }
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && location.hash.startsWith("#/admin")) { e.preventDefault(); openPalette(); } });
 
-  window.CMP_ADMIN = { render, setupView, change, click, submit };
+  window.CMP_ADMIN = { render, setupView, inviteView, change, click, submit };
 })();
