@@ -59,27 +59,16 @@
   function home() {
     const names = D.services.map((s) => `<span>${esc(s.title)}</span>`).join("");
     return `
-    <div class="wrap hero">
-      <div>
+    <section class="s home-top" id="servicios"><div class="wrap">
+      <div class="intro">
         <span class="pill">Low cost · Entrega rápida · Packs mensuales</span>
         <h1>Tu marca <span class="grad">suena, brilla y se mueve.</span></h1>
-        <p class="lead">Logos, flyers animados, música y spots personalizados, páginas web y automatizaciones para artistas, DJs, productoras y eventos. Pide, sigue tu pedido y descarga todo desde tu panel.</p>
-        <div class="cta"><a class="btn" href="#/servicios">Ver servicios</a><a class="btn ghost" href="#/registro">Crear mi cuenta gratis</a></div>
-        <div class="trust"><span>Sin permanencia</span><span>Uso comercial</span><span>Panel de cliente</span></div>
+        <p class="lead">Elige un servicio, pídelo y descárgalo desde tu panel. Para artistas, DJs, productoras y eventos.</p>
+        <div class="cta"><a class="btn ghost" href="#/packs">Ver packs mensuales</a><a class="btn ghost" href="#/registro">Crear mi cuenta gratis</a></div>
       </div>
-      <div class="stack" aria-hidden="true">
-        <div class="mini m1">${poster(D.services[0], true).replace("reveal", "in")}</div>
-        <div class="mini m2">${poster(D.services[2], true).replace("reveal", "in")}</div>
-        <div class="mini m3">${poster(D.services[1], true).replace("reveal", "in")}</div>
-      </div>
-    </div>
-    <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
-
-    <section class="s" id="servicios"><div class="wrap">
-      <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
-      <p class="sub">Cada servicio, como un flyer: elige, pide y recibe en tu panel.</p>
       <div class="posters">${D.services.map((s) => poster(s)).join("")}</div>
     </div></section>
+    <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
 
     <section class="s" id="packs"><div class="wrap">
       <div class="eyebrow">Packs mensuales</div><h2>Contenido constante, cuota fija</h2>
