@@ -286,7 +286,13 @@
         ${r === null ? "<p class='muted'>Cargando pipelines…</p>" : !r.ok ? gerr(r) : `<label>Pipeline<select name="pipelineId" data-change="a-ghl-pipe"><option value="">— No crear oportunidades —</option>${ps.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
         <label>Etapa inicial<select name="stageId">${(pipe ? pipe.stages : []).map((x) => `<option value="${esc(x.id)}" ${x.id === cfg.stageId ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>`}
         <label class="chk"><input type="checkbox" name="autoSync" ${cfg.autoSync === false ? "" : "checked"}> Enviar automáticamente clientes y pedidos a GHL</label>
-        <button class="btn" type="submit">Guardar</button><div class="msg" role="status"></div></form>`;
+        <button class="btn" type="submit">Guardar</button><div class="msg" role="status"></div></form>
+        <div class="card" style="margin-top:18px;max-width:640px"><h3>📥 Mensajes de GHL → chat de la web</h3>
+          <p class="muted">Cuando un cliente te escriba por GHL (SMS, WhatsApp, email…), su mensaje aparecerá en «Chat con clientes». Solo se recogen mensajes de clientes que ya tienen cuenta en la web.</p>
+          <ol class="steps-l"><li>Genera un secreto aquí: <button type="button" class="btn sm ghost" data-action="a-ghl-secret">Generar secreto</button> <code id="ghl-secret">—</code></li>
+          <li>Guárdalo en <a href="https://supabase.com/dashboard/project/pfxshedtwcnjlnnosaqy/functions/secrets" target="_blank" rel="noopener">Supabase → Secrets</a> con el nombre <code>GHL_WEBHOOK_SECRET</code>.</li>
+          <li>En GHL crea un <b>workflow</b> con el disparador <i>Customer Replied</i> y la acción <i>Webhook</i> (método POST) a esta URL: <code style="word-break:break-all">${esc(C.SUPABASE_URL || "")}/functions/v1/ghl-webhook</code></li>
+          <li>En la acción añade la cabecera (Headers) <code>x-webhook-secret</code> con el mismo secreto. El cuerpo estándar de GHL ya incluye el contacto y el mensaje.</li></ol></div>`;
     }
     return head + nav2 + body;
   }
@@ -338,6 +344,7 @@
     if (act === "a-claim") { S.assign(id, u.id, u.id); const o = S.order(id); if (o && o.status === "recibido") S.setStatus(id, "produccion", u.id); toast("Pedido asignado a ti"); route(true); }
     else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
+    else if (act === "a-ghl-secret") { const a = new Uint8Array(24); crypto.getRandomValues(a); const v = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); const c = document.getElementById("ghl-secret"); if (c) c.textContent = v; }
     else if (act === "a-ghl-recheck") { G.status = null; G.contacts = G.convs = G.opps = G.pipes = null; route(true); }
     else if (act === "a-ghl-convreload") { if (G.cur) { delete G.msgs[G.cur.id]; ghlMsgs(G.cur.id); route(true); } }
     else if (act === "a-ghl-conv") { G.cur = { id: el.dataset.id, contactId: el.dataset.contact, name: el.dataset.name }; if (!G.msgs[G.cur.id]) ghlMsgs(G.cur.id); route(true); }

@@ -72,6 +72,7 @@ No guardes tokens ni claves privadas en este repositorio.
 - Solo el superadmin puede usar la pestaña **GoHighLevel** (contactos, conversaciones con respuesta por SMS/WhatsApp/Email, oportunidades, promociones por etiqueta y configuración). Los clientes solo pueden sincronizar sus propios datos y pedidos.
 - Automático: registro/inicio de sesión del cliente → contacto en GHL (etiquetas `creatimediapro`, `cliente`); pedido → etiqueta del servicio y, si hay pipeline configurado, una oportunidad con el importe.
 - Las promociones masivas se hacen **por etiqueta**: un workflow de GHL con esa etiqueta envía el mensaje (respeta consentimiento y bajas).
+- **Entrada GHL → chat:** la función `ghl-webhook` (pública, protegida por el secreto `GHL_WEBHOOK_SECRET` en la cabecera `x-webhook-secret`) recibe de un workflow de GHL (*Customer Replied* → Webhook) los mensajes entrantes y los mete en el chat del cliente (por contacto GHL o email). Ignora mensajes salientes, vacíos, de desconocidos y duplicados.
 - Tabla `ghl_contacts` (enlace cliente ↔ contacto GHL): solo lectura para el equipo, escritura solo desde la función.
 
 ## Pendiente
