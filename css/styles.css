@@ -760,3 +760,10 @@ h1,h2,h3,.ph h2,.s h2,.shop-h{color:var(--head)}
  .stats>*{padding:10px 12px!important;min-height:0!important}.stats b,.stats .n{font-size:1.5rem!important;margin:0!important}.stats span,.stats small{font-size:.72rem!important}
  .panel main h2{font-size:1.4rem}
 }
+/* ilustración genérica de servicios nuevos */
+.art-ico{position:relative;width:96px;height:96px;display:grid;place-items:center}
+.art-ico span{position:relative;z-index:2;font-size:2.6rem;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.art-ico i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:icoPulse 2.4s ease-out infinite}
+.art-ico i+i{animation-delay:1.2s}.art-ico::before{content:"";position:absolute;inset:14px;border-radius:50%;background:rgba(255,255,255,.2);backdrop-filter:blur(2px)}
+@keyframes icoPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.art-ico i{animation:none}}

@@ -77,7 +77,7 @@ No guardes tokens ni claves privadas en este repositorio.
 
 ## Catálogo y venta
 
-- 19 servicios para cualquier negocio (logo, flyers, video, música, spots, webs, tienda online, carta QR, catálogo, redes, planificador, crecimiento de audiencia real, etc.), cada uno con 3 opciones de precio editables desde el superadmin. Los precios son ejemplos.
+- 32 servicios para cualquier negocio, incluidas campañas en Meta, TikTok, Google y YouTube, SEO local, email, UGC, influencers, asistente IA, embudos y analítica (logo, flyers, video, música, spots, webs, tienda online, carta QR, catálogo, redes, planificador, crecimiento de audiencia real, etc.), cada uno con 3 opciones de precio editables desde el superadmin. Los precios son ejemplos.
 - Filtros por categoría, venta cruzada ("Suele combinarse con", "Sigue comprando") y barra de compra fija en móvil.
 - **No se venden seguidores falsos** (incumple las normas de las plataformas). El servicio de audiencia son campañas de anuncios para llegar a gente real.
 
