@@ -27,11 +27,14 @@
   /* ---------- piezas de UI ---------- */
   const poster = (s, mini) => `
     <article class="poster ${mini ? "mini-art" : ""} reveal" style="--c1:${s.c1};--c2:${s.c2}">
-      <div class="poster-art"><span class="num">${s.n}</span><span class="cat">${esc(s.cat)}</span>${D.art[s.id]}</div>
+      <div class="poster-art"><span class="num">${s.n}</span><span class="cat">${esc(s.cat)}</span>
+        <div class="art-wrap">${D.art[s.id]}</div>
+        <h3 class="big">${esc(s.title)}</h3>
+        <div class="sticker"><small>desde</small><b>${money(s.price)}</b></div></div>
       <div class="poster-body">
-        <h3>${esc(s.title)}</h3><p>${esc(s.tagline)}</p>
+        <p>${esc(s.tagline)}</p>
         <ul>${s.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
-        <div class="foot"><div class="price"><small>desde · ${esc(s.delivery)}</small><b>${money(s.price)}</b></div>
+        <div class="foot"><span class="eta">⏱ ${esc(s.delivery)}</span>
         <button class="btn sm" data-action="buy" data-kind="service" data-id="${s.id}">Pedir ahora</button></div>
       </div>
     </article>`;
@@ -280,6 +283,15 @@
     } finally { btn.disabled = false; }
   });
 
+  document.addEventListener("pointermove", (e) => {
+    const p = e.target.closest && e.target.closest(".poster"); if (!p || e.pointerType === "touch") return;
+    const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    p.style.setProperty("--ry", (x * 10).toFixed(2) + "deg"); p.style.setProperty("--rx", (-y * 10).toFixed(2) + "deg");
+  });
+  document.addEventListener("pointerout", (e) => {
+    const p = e.target.closest && e.target.closest(".poster");
+    if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--rx"); p.style.removeProperty("--ry"); }
+  });
   window.addEventListener("hashchange", () => { closeModal(); route(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
