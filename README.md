@@ -127,3 +127,7 @@ En `assets/`: logo (SVG/PNG), versión horizontal clara y oscura, favicon, image
 - Validar precios en el servidor antes de cobrar (hoy el precio del pedido lo manda el navegador).
 - Pasarela de pago y almacén real de cuentas, mensajes, entregas y cursos (backend).
 - Sustituir los cursos y novedades de ejemplo (`js/data.js`).
+
+## Muestras de servicios
+
+Cada servicio tiene una muestra (botón «Muestra» en el catálogo y bloque en la página del producto): imagen creada con una marca ficticia y, en los servicios de audio, pistas para escuchar. Los flyers y el video son animados. Se regeneran con `python tools/make_samples.py` (imágenes), `python tools/make_audio.py` (música sintetizada) y `python tools/make_cuna.py voz.wav salida.wav` (voz + música con la música bajando cuando habla el locutor). El audio es de demostración generado por ordenador; el servicio real se produce a medida. En móvil el catálogo se muestra en 2 columnas.

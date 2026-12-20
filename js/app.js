@@ -77,7 +77,7 @@
         <p>${esc(s.tagline)}</p>
         <ul>${s.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="foot"><span class="eta">⏱ ${esc(s.delivery)}</span>
-        <a class="btn sm" href="#/producto/${s.id}">Ver opciones</a></div>
+        <div class="pbtns">${D.samples && D.samples[s.id] ? `<button type="button" class="btn sm white" data-action="sample" data-id="${s.id}">▶ Muestra</button>` : ""}<a class="btn sm" href="#/producto/${s.id}">Ver opciones</a></div></div>
       </div>
     </article>`;
 
@@ -531,7 +531,20 @@
         <button class="btn ghost" type="button" data-action="close-btn">Cancelar</button>
         <div class="msg" role="status"></div></form></div></div>`;
   }
-  const closeModal = () => { $modal.innerHTML = ""; };
+  const closeModal = () => { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} $modal.innerHTML = ""; };
+  function sampleBlock(id) {
+    const sm = D.samples && D.samples[id]; if (!sm) return "";
+    const aud = (sm.audios || []).map((x) => `<div class="aud"><b>${esc(x.t)}</b><audio controls preload="none" src="${esc(x.src)}"></audio></div>`).join("");
+    const tts = sm.tts ? `<div class="aud"><b>Voz de demostración</b><button type="button" class="btn sm white" data-action="tts" data-id="${id}">🔊 Escuchar locución de ejemplo</button><small class="muted">Voz sintética de tu navegador. En el servicio grabamos voz profesional.</small></div>` : "";
+    return `<div class="sm-media">${sm.img ? `<img src="${esc(sm.img)}" alt="Muestra de ${esc(sm.title)}" loading="lazy">` : ""}</div>${aud}${tts}`;
+  }
+  function openSample(id) {
+    const sm = D.samples && D.samples[id], s = svc(id); if (!sm || !s) return;
+    $modal.innerHTML = `<div class="modal" data-action="close"><div class="box sample" role="dialog" aria-modal="true"><button class="xbtn" data-action="close-btn" aria-label="Cerrar">✕</button>
+      <div class="eyebrow">Muestra · ${esc(s.title)}</div><h3>${esc(sm.title)}</h3>${sampleBlock(id)}
+      <p class="muted note">${esc(sm.note || "Ejemplo ilustrativo creado por nuestro estudio. Tu resultado se adapta a tu marca.")}</p>
+      <div class="row"><a class="btn" href="#/producto/${id}" data-action="close-btn">Ver opciones y precios</a><button class="btn white" data-action="close-btn">Cerrar</button></div></div></div>`;
+  }
 
   /* ---------- descarga (archivo de demostración) ---------- */
   function download(orderId) {
@@ -737,7 +750,7 @@
     return `<div class="wrap prod"><a class="back" href="#/servicios">← Volver al catálogo</a>
       <div class="pgrid"><section>
         <div class="eyebrow">${esc(it.cat || (prod.kind === "pack" ? "Pack mensual" : ""))}</div><h1>${prod.kind === "pack" ? "Pack " : ""}${esc(it.title)}</h1><p class="sub">${esc(it.tagline)}</p>
-        ${stepper}<div class="fbody">${main}</div>${done ? "" : crossSell(it.id, "Suele combinarse con")}</section>
+        ${D.samples && D.samples[it.id] && prod.kind !== "pack" ? `<div class="psample card"><div class="eyebrow">Muestra</div>${sampleBlock(it.id)}</div>` : ""}${stepper}<div class="fbody">${main}</div>${done ? "" : crossSell(it.id, "Suele combinarse con")}</section>
         <aside class="pside"><div class="pv" style="--c1:${c1};--c2:${c2}"><div class="poster-art ${it.media && it.media.src ? "has-bg" : ""}">${bgMedia(it.media)}<div class="art-wrap">${art}</div><h3 class="big">${esc(it.title)}</h3></div>
           <div class="pvs"><small>Opción elegida</small><b>${esc(tier.title)}</b><div class="tp">${price(tier)}</div>${it.delivery ? `<small>⏱ Entrega ${esc(it.delivery)}</small>` : ""}</div></div></aside></div></div>`;
   }
@@ -852,6 +865,8 @@
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
+    else if (act === "sample") openSample(t.dataset.id);
+    else if (act === "tts") { try { const sm = D.samples[t.dataset.id]; const u = new SpeechSynthesisUtterance(sm.tts); u.lang = "es-ES"; u.rate = 1.02; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { toast("Tu navegador no admite voz de demostración"); } }
     else if (act === "cookies-ok") { try { localStorage.setItem("cmp.cookies", "1"); } catch (e) {} const c = document.getElementById("cookiebar"); c && c.remove(); }
     else if (act.startsWith("bk-")) bkAction(act, t);
     else if (act === "cart-add") { if (!flow) return; const c = cartGet(); c.push({ id: flow.id, tier: flow.tier, brief: (flow.brief || "").trim().slice(0, 300) }); cartSet(c); toast("Añadido al carrito 🛒"); flow = null; saveFlow(); go("carrito"); }
