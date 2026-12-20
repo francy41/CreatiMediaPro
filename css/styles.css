@@ -637,3 +637,10 @@ details.deliver{margin-top:10px;border:1px dashed var(--line);border-radius:12px
 [data-theme="light"] .nav{background:linear-gradient(100deg,#2f12a8,#1c0a6b);border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#ff3d8b,#ffc21a) 1;--txt:#fff;--mut:#e2d6ff;--line:rgba(255,255,255,.25);--card:rgba(255,255,255,.12);--card2:rgba(255,255,255,.18);--hover:rgba(255,255,255,.16);--field:rgba(0,0,0,.25)}
 [data-theme="light"] .nav .logo b{color:#ffc21a}[data-theme="light"] .nav .logo i{color:#ff7ab5}
 .nav{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#ff3d8b,#ffc21a) 1}
+
+/* títulos en violeta de marca */
+:root,[data-theme="dark"]{--head:#cdbcff}[data-theme="light"]{--head:#3a14b8}
+h1,h2,h3,.ph h2,.s h2,.shop-h{color:var(--head)}
+.nav h1,.nav h2,.nav h3{color:inherit}
+.poster h3.big{color:#1a0a5e}
+.nav .logo,[data-theme="light"] .nav .logo{color:#fff}.nav .logo b{color:#ffc21a}.nav .logo i{color:#ff7ab5}
