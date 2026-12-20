@@ -35,7 +35,7 @@
   const bgMedia = (m) => (m && m.src && /^(https?:\/\/|data:(image|video)\/)/i.test(m.src)
     ? (m.type === "video" ? `<video class="bgm" src="${esc(m.src)}" autoplay muted loop playsinline></video>` : `<img class="bgm" src="${esc(m.src)}" alt="" loading="lazy">`) : "");
   const poster = (s, mini) => `
-    <article class="poster ${mini ? "mini-art" : ""} reveal" style="--c1:${s.c1};--c2:${s.c2}">
+    <article class="poster ${mini ? "mini-art" : ""} reveal" data-cat="${esc(s.cat)}" style="--c1:${s.c1};--c2:${s.c2}">
       <div class="poster-art ${s.media && s.media.src ? "has-bg" : ""}">${bgMedia(s.media)}<span class="num">${s.n}</span><span class="cat">${esc(s.cat)}</span>
         <div class="art-wrap">${D.art[s.id]}</div>
         <h3 class="big">${esc(s.title)}</h3>
@@ -128,6 +128,7 @@
     <section class="s" id="servicios"><div class="wrap">
       <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
       <p class="sub">Cada servicio, como un flyer: elige, pide y recíbelo en tu panel.</p>
+      <div class="catf" role="tablist" aria-label="Categorías">${["Todos"].concat([...new Set(D.services.map((x) => x.cat))]).map((c, i) => `<button type="button" class="chip-f ${i ? "" : "on"}" data-action="cat" data-cat="${esc(c)}">${esc(c)} <b>${c === "Todos" ? D.services.length : D.services.filter((x) => x.cat === c).length}</b></button>`).join("")}</div>
       <div class="posters">${D.services.map((s) => poster(s)).join("")}</div>
     </div></section>
     <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
@@ -207,7 +208,8 @@
         <label class="chk"><input type="checkbox" name="consent"> Acepto ser contactado por email, SMS o WhatsApp y la política de privacidad.</label>
         <button class="btn" type="submit">Enviar mensaje</button><div class="msg" role="status"></div>
       </form>
-    </div></section>`;
+    </div></section>
+    <div class="sticky-cta"><a class="btn" href="#/servicios">🛍️ Ver servicios</a><a class="btn ghost" href="#/contacto">💬 Hablar con nosotros</a></div>`;
   }
 
   function authView(mode, team) {
@@ -420,6 +422,11 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /* ---------- venta cruzada ---------- */
+  const REL = { flyer: ["logo", "video", "banners"], logo: ["banners", "flyer", "epk"], musica: ["mezcla", "spot", "portada"], spot: ["locucion", "musica", "flyer"], web: ["tickets", "redes", "logo"], auto: ["web", "redes", "tickets"], portada: ["musica", "mezcla", "banners"], banners: ["flyer", "logo", "redes"], video: ["flyer", "musica", "redes"], mezcla: ["musica", "portada", "locucion"], locucion: ["spot", "musica", "video"], epk: ["logo", "web", "portada"], redes: ["flyer", "video", "banners"], tickets: ["flyer", "web", "spot"] };
+  const xcard = (x) => `<a class="xcard" style="--c1:${x.c1};--c2:${x.c2}" href="#/producto/${x.id}"><span class="xa" aria-hidden="true">${D.art[x.id] || ""}</span><b>${esc(x.title)}</b><small>desde ${money(fromPrice(x))}</small></a>`;
+  const crossSell = (id, title) => { const ids = (REL[id] || D.services.filter((x) => x.id !== id).slice(0, 3).map((x) => x.id)).filter((k) => k !== id); const l = ids.map(svc).filter(Boolean); return l.length ? `<section class="xsell"><h3>${title}</h3><div class="xgrid">${l.map(xcard).join("")}</div></section>` : ""; };
+
   /* ---------- productos: opciones de precio y flujo por pasos ---------- */
   const PAYM = { pendiente: "", transferencia: "Transferencia", consultar: "A consultar", pasarela: "Pago online (próximamente)" };
   const refOf = (o) => "CMP-" + String(o.id).slice(0, 8).toUpperCase();
@@ -461,7 +468,7 @@
         ${done.method === "transferencia" ? `<div class="paybox"><h3>🏦 Datos para la transferencia</h3>${payInfoHtml(ref)}<p class="muted">Cuando la hagas, escríbenos por el chat con el justificante y empezamos enseguida.</p></div>` : ""}
         ${done.method === "consultar" ? `<p>Os hemos enviado un mensaje preguntando por el mejor método de pago. Te responderemos por el chat lo antes posible.</p>` : ""}
         ${done.method === "pasarela" ? `<p>Tu pedido queda <b>reservado</b>. El pago online estará disponible muy pronto; mientras tanto, escríbenos por el chat y te indicamos cómo pagar.</p>` : ""}
-        <div class="row" style="justify-content:center;margin-top:18px"><a class="btn" href="#/panel/servicios">Ver mi pedido</a><a class="btn ghost" href="#/panel/mensajes">💬 Hablar con el equipo</a></div></div>`;
+        <div class="row" style="justify-content:center;margin-top:18px"><a class="btn" href="#/panel/servicios">Ver mi pedido</a><a class="btn ghost" href="#/panel/mensajes">💬 Hablar con el equipo</a></div></div>${crossSell(it.id, "✨ Sigue comprando: completa tu proyecto")}<p style="text-align:center"><a class="btn ghost" href="#/servicios">Ver todo el catálogo</a></p>`;
     } else if (step === 1) {
       main = `<h2 class="fh">Elige la opción que mejor te encaja</h2><div class="tiers">${prod.tiers.map((t) => `
         <button type="button" class="tier ${t.id === flow.tier ? "on" : ""} ${t.hot ? "hot" : ""}" data-action="f-tier" data-tier="${esc(t.id)}">
@@ -493,7 +500,7 @@
     return `<div class="wrap prod"><a class="back" href="#/servicios">← Volver al catálogo</a>
       <div class="pgrid"><section>
         <div class="eyebrow">${esc(it.cat || (prod.kind === "pack" ? "Pack mensual" : ""))}</div><h1>${prod.kind === "pack" ? "Pack " : ""}${esc(it.title)}</h1><p class="sub">${esc(it.tagline)}</p>
-        ${stepper}<div class="fbody">${main}</div></section>
+        ${stepper}<div class="fbody">${main}</div>${done ? "" : crossSell(it.id, "Suele combinarse con")}</section>
         <aside class="pside"><div class="pv" style="--c1:${c1};--c2:${c2}"><div class="poster-art ${it.media && it.media.src ? "has-bg" : ""}">${bgMedia(it.media)}<div class="art-wrap">${art}</div><h3 class="big">${esc(it.title)}</h3></div>
           <div class="pvs"><small>Opción elegida</small><b>${esc(tier.title)}</b><div class="tp">${price(tier)}</div>${it.delivery ? `<small>⏱ Entrega ${esc(it.delivery)}</small>` : ""}</div></div></aside></div></div>`;
   }
@@ -586,6 +593,7 @@
     else if (act === "logout") { S.logout(); go(""); route(); }
     else if (act === "advance") { S.advance(t.dataset.order); route(); }
     else if (act === "download") download(t.dataset.order);
+    else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
     else if (act.startsWith("f-")) flowAction(act, t);
     else if (act === "lesson") { const u = S.user(); if (u) { S.toggleLesson(u.id, t.dataset.course, t.dataset.lesson); route(true); } }

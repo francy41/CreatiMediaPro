@@ -534,3 +534,21 @@ code{background:var(--line);padding:1px 6px;border-radius:6px}
 .pal-i.on,.pal-i:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}.pal-i small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .pal-empty{padding:20px;text-align:center;color:var(--mut)}.pal-foot{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--line);color:var(--mut);font-size:.76rem}
 @media (max-width:700px){.pal-btn span,.pal-btn kbd{display:none}.kpi .spark{width:34%}}
+
+/* ===== Catálogo, venta cruzada y barra fija móvil ===== */
+.catf{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.catf::-webkit-scrollbar{display:none}
+.catf .chip-f{cursor:pointer;font:inherit;white-space:nowrap;flex:none}
+.poster[hidden]{display:none}
+.xsell{margin-top:34px}.xsell h3{margin:0 0 12px;font-size:1.1rem}
+.xgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.xcard{position:relative;display:grid;gap:2px;align-content:end;min-height:150px;padding:14px;border-radius:18px;overflow:hidden;color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2));transition:.25s}
+.xcard:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.xcard .xa{position:absolute;right:-10px;top:-4px;transform:scale(.5);transform-origin:top right;opacity:.9;pointer-events:none}
+.xcard b{position:relative;font-size:.98rem;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,.35)}.xcard small{position:relative;opacity:.9}
+.sticky-cta{display:none}
+@media (max-width:700px){
+ .sticky-cta{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:90;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg,#fff) 82%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+ .sticky-cta .btn{flex:1;justify-content:center;padding:12px 10px;font-size:.92rem}
+ footer{padding-bottom:84px}
+}
+@media (max-width:700px){.catf{flex-wrap:nowrap;margin-left:-4px;margin-right:-18px;padding-right:18px}}
