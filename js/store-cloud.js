@@ -371,9 +371,9 @@
     /* ---- archivos ---- */
     async uploadFile(scope, file) {
       const clean = file.name.replace(/[^\w.\-]+/g, "_").slice(-80), path = `${scope}/${uuid()}-${clean}`;
-      if (scope === "portfolio" || scope === "products") {
+      if (scope === "portfolio" || scope === "products" || scope === "samples") {
         const up = await sb.storage.from("portfolio").upload(path, file, { contentType: file.type, upsert: false });
-        if (up.error) throw new Error(/mime|type/i.test(up.error.message) ? "Formato no permitido (usa JPG, PNG, WEBP, GIF, MP4 o WEBM)." : "No se pudo subir el archivo.");
+        if (up.error) throw new Error(/mime|type/i.test(up.error.message) ? "Formato no permitido (imágenes JPG/PNG/WEBP/GIF, video MP4/WEBM o audio MP3/WAV/M4A)." : "No se pudo subir el archivo.");
         return { name: file.name, type: file.type, size: file.size, path, src: sb.storage.from("portfolio").getPublicUrl(path).data.publicUrl };
       }
       const up = await sb.storage.from("files").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
@@ -394,6 +394,7 @@
       D.packs.forEach((p) => { const o = c.packs && c.packs[p.id]; if (o) Object.assign(p, o); });
       if (c.news) { D.news.length = 0; c.news.forEach((n) => D.news.push(n)); }
       if (c.courses) { D.courses.length = 0; c.courses.forEach((n) => D.courses.push(n)); }
+      if (D.samples) { D._s0 = D._s0 || JSON.parse(JSON.stringify(D.samples)); Object.keys(D._s0).forEach((k) => { D.samples[k] = JSON.parse(JSON.stringify(D._s0[k])); }); const cs = c.samples || {}; Object.keys(cs).forEach((k) => { D.samples[k] = Object.assign({}, D.samples[k] || {}, cs[k]); }); }
     },
 
     /* ---- varios ---- */

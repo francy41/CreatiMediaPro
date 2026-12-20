@@ -67,8 +67,8 @@
   const isRec = (o) => o.kind === "pack" || !!o.recurring;
   const bgMedia = (m) => (m && m.src && /^(https?:\/\/|data:(image|video)\/)/i.test(m.src)
     ? (m.type === "video" ? `<video class="bgm" src="${esc(m.src)}" autoplay muted loop playsinline></video>` : `<img class="bgm" src="${esc(m.src)}" alt="" loading="lazy">`) : "");
-  const poster = (s, mini) => `
-    <article class="poster ${mini ? "mini-art" : ""} reveal" data-cat="${esc(s.cat)}" style="--c1:${s.c1};--c2:${s.c2}">
+  const poster = (s, mini, extra) => `
+    <article class="poster ${mini ? "mini-art" : ""} ${extra ? "extra" : ""} reveal" data-cat="${esc(s.cat)}" style="--c1:${s.c1};--c2:${s.c2}">
       <div class="poster-art ${s.media && s.media.src ? "has-bg" : ""}">${bgMedia(s.media)}<span class="num">${s.n}</span><span class="cat">${esc(s.cat)}</span>
         <div class="art-wrap">${D.art[s.id]}</div>
         <h3 class="big">${esc(s.title)}</h3>
@@ -77,7 +77,7 @@
         <p>${esc(s.tagline)}</p>
         <ul>${s.includes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="foot"><span class="eta">⏱ ${esc(s.delivery)}</span>
-        <div class="pbtns">${D.samples && D.samples[s.id] ? `<button type="button" class="btn sm white" data-action="sample" data-id="${s.id}">▶ Muestra</button>` : ""}<a class="btn sm" href="#/producto/${s.id}">Ver opciones</a></div></div>
+        <div class="pbtns">${D.samples && D.samples[s.id] ? `<button type="button" class="btn sm white" data-action="sample" data-id="${s.id}" aria-label="Ver muestra">▶<span class="lg"> Muestra</span></button>` : ""}<a class="btn sm" href="#/producto/${s.id}"><span class="lg">Ver opciones</span><span class="sh">Ver</span></a></div></div>
       </div>
     </article>`;
 
@@ -92,8 +92,8 @@
   const theme = () => document.documentElement.dataset.theme || "light";
   const themeIcon = () => (theme() === "dark" ? "☀️" : "🌙");
   function setTheme(t) {
-    t = "dark"; document.documentElement.dataset.theme = t;
-    try { localStorage.setItem("cmp.theme", t); } catch (e) {}
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("cmp.theme.v2", t); } catch (e) {}
     document.querySelectorAll("[data-action=theme]").forEach((b) => { b.textContent = themeIcon(); b.setAttribute("aria-label", t === "dark" ? "Activar modo claro" : "Activar modo oscuro"); });
   }
 
@@ -106,7 +106,7 @@
         <button class="icon-btn" data-action="theme" aria-label="${theme() === "dark" ? "Activar modo claro" : "Activar modo oscuro"}" title="Cambiar tema">${themeIcon()}</button>
         ${user
         ? `<a class="btn sm" href="${S.isStaff(user) ? "#/admin" : "#/panel"}">${S.isStaff(user) ? "Back office" : "Mi panel"}</a><button class="btn sm ghost" data-action="logout">Salir</button>`
-        : `<a class="btn sm ghost" href="#/login">Entrar</a><a class="btn sm" href="#/registro">Crear cuenta</a>`}</div>
+        : `<a class="btn sm ghost" href="#/login">Entrar</a><a class="btn sm" href="#/registro"><span class="dk">Crear cuenta</span><span class="mb">Registro</span></a>`}</div>
     </div></header>`;
   }
   const footer = () => `<footer><div class="wrap">
@@ -162,11 +162,11 @@
     return `
     <section class="banner"><div class="wrap banner-in">
       <div>
-        <span class="pill">Estudio digital para negocios, marcas y creadores</span>
+        <span class="pill">Estudio digital creativo</span>
         <h1>Haz que tu marca <span class="grad">se vea, se oiga y venda.</span></h1>
-        <p class="lead">Logos, flyers animados, video, música y spots, webs, tiendas online y automatizaciones para cualquier negocio o proyecto: restaurantes, tiendas, servicios, marcas, artistas y eventos. Todo en un solo estudio y a precio low cost.</p>
-        <div class="cta"><a class="btn lg" href="#/servicios">Explorar servicios</a><a class="btn ghost lg" href="#/packs">Packs desde ${money(minPack)}/mes</a></div>
-        <div class="trust"><span>Entregas desde 24 h</span><span>Sin permanencia</span><span>Sigue y descarga tus pedidos</span></div>
+        <p class="lead">Diseño, video, música y web para tu negocio. Desde 24 h, sin permanencia.</p>
+        <div class="qtiles">${[["logo", "🎨", "Logos"], ["flyer", "✨", "Flyers"], ["video", "🎬", "Video"], ["musica", "🎵", "Música"], ["web", "🌐", "Webs"], ["tienda", "🛒", "Tiendas"]].map(([id, e, t]) => `<a class="qt" href="#/producto/${id}"><span>${e}</span><b>${t}</b></a>`).join("")}</div>
+        <div class="cta"><a class="btn lg" href="#/servicios">Ver servicios</a><a class="btn ghost lg" href="#/packs">Packs ${money(minPack)}/mes</a></div>
       </div>
       <div class="stage" aria-hidden="true">
         <div class="disc"></div>
@@ -193,7 +193,8 @@
       <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
       <p class="sub">Cada servicio, como un flyer: elige, pide y recíbelo en tu panel.</p>
       <div class="catf" role="tablist" aria-label="Categorías">${["Todos"].concat([...new Set(D.services.map((x) => x.cat))]).map((c, i) => `<button type="button" class="chip-f ${i ? "" : "on"}" data-action="cat" data-cat="${esc(c)}">${esc(c)} <b>${c === "Todos" ? D.services.length : D.services.filter((x) => x.cat === c).length}</b></button>`).join("")}</div>
-      <div class="posters">${D.services.map((s) => poster(s)).join("")}</div>
+      <div class="posters collapsed" id="homeposters">${D.services.map((s, i) => poster(s, false, i >= 8)).join("")}</div>
+      <div class="morebar"><button type="button" class="btn white" data-action="more-svc">Ver los ${D.services.length} servicios ↓</button></div>
     </div></section>
     <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
 
@@ -863,7 +864,8 @@
     else if (act === "pl-del") { if (confirm("¿Eliminar esta publicación?")) { S.delPost(t.dataset.id); route(true); } }
     else if (act === "pl-copy") { const p = S.posts().find((x) => x.id === t.dataset.id); if (p && navigator.clipboard) navigator.clipboard.writeText(p.caption + (p.media ? "\n" + p.media : "")).then(() => toast("Texto copiado ✅")); }
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
-    else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
+    else if (act === "more-svc") { const hp = document.getElementById("homeposters"); hp && hp.classList.remove("collapsed"); t.parentElement.remove(); }
+    else if (act === "cat") { const hp0 = document.getElementById("homeposters"); if (hp0) { hp0.classList.remove("collapsed"); const mb = document.querySelector(".morebar"); mb && mb.remove(); } const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
     else if (act === "sample") openSample(t.dataset.id);
     else if (act === "tts") { try { const sm = D.samples[t.dataset.id]; const u = new SpeechSynthesisUtterance(sm.tts); u.lang = "es-ES"; u.rate = 1.02; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { toast("Tu navegador no admite voz de demostración"); } }

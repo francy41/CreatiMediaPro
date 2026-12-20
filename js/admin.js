@@ -21,7 +21,7 @@
   const attach = (files) => (files && files.length ? `<div class="atts">${files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : "");
   const okUrl = (u) => /^(https?:\/\/|data:(image|video)\/)/i.test(u || "");
   const maxUp = () => (S.cloud ? S.maxUpload : 1.5e6);
-  const upl = (file, scope) => (S.cloud ? S.uploadFile(scope, file) : readFile(file, scope === "portfolio" ? 3e6 : 1.5e6));
+  const upl = (file, scope) => (S.cloud ? S.uploadFile(scope, file) : readFile(file, scope === "portfolio" || scope === "samples" ? 3e6 : 1.5e6));
   function readFile(f, max) {
     return new Promise((res, rej) => {
       if (f.size > max) return rej(new Error("«" + f.name + "» pesa más de " + (max / 1e6).toFixed(1) + " MB (en la demo). Con el servidor real no habrá este límite."));
@@ -286,6 +286,20 @@
         <label>Subir imagen o video de fondo<input type="file" name="mfile" accept="image/*,video/*"></label>
         <label>…o pegar enlace (https://…)<input name="murl" placeholder="https://"></label>
         <button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form>`).join("")}</div>
+      <h3 class="shop-h">🎧 Muestras de los servicios</h3>
+      <p style="color:var(--mut);margin:-6px 0 14px">Lo que ven tus clientes al pulsar «Muestra». Cambia el título, la nota, la imagen, los audios o el texto de locución de ejemplo.</p>
+      <div class="svc-grid wide">${D.services.map((s) => { const sm = (D.samples || {})[s.id] || {}; return `<form class="f card svc-edit" data-form="a-sample" data-id="${s.id}" novalidate><h3>${esc(s.title)}</h3>
+        <label>Título de la muestra<input name="title" maxlength="120" value="${esc(sm.title || "")}"></label>
+        <label>Nota bajo la muestra<textarea name="note" rows="2" maxlength="400">${esc(sm.note || "")}</textarea></label>
+        ${sm.img ? `<div class="mprev"><img src="${esc(sm.img)}" alt=""></div>` : ""}
+        <label>Cambiar imagen (subir)<input type="file" name="ifile" accept="image/*"></label>
+        <label>…o pegar enlace (https://…)<input name="iurl" placeholder="https://"></label>
+        <h4>Audios</h4><div class="aud-edit">${(sm.audios || []).map((x) => `<div class="aud-row" data-src="${esc(x.src)}"><input class="a-t" value="${esc(x.t)}" maxlength="80" aria-label="Título del audio"><audio controls preload="none" src="${esc(x.src)}"></audio><label class="chk"><input type="checkbox" class="a-rm"> Quitar este audio</label></div>`).join("") || '<small style="color:var(--mut)">Sin audios.</small>'}</div>
+        <label>Añadir audio · título<input name="newt" maxlength="80" placeholder="Ej.: Spot para peluquería"></label>
+        <label>Subir audio (MP3, WAV, M4A…)<input type="file" name="afile" accept="audio/*"></label>
+        <label>…o pegar enlace (https://…)<input name="aurl" placeholder="https://"></label>
+        <label>Texto de locución de ejemplo (lo lee la voz del navegador; déjalo vacío para quitarlo)<textarea name="tts" rows="2" maxlength="600">${esc(sm.tts || "")}</textarea></label>
+        <div class="row"><button class="btn sm" type="submit">Guardar muestra</button><button type="button" class="btn sm ghost" data-action="a-sample-reset" data-id="${s.id}">Restaurar original</button></div><div class="msg"></div></form>`; }).join("")}</div>
       <h3 class="shop-h">📦 Packs mensuales</h3>
       <div class="svc-grid">${D.packs.map((p) => `<form class="f card" data-form="a-pack" data-id="${p.id}" novalidate><h3>${esc(p.title)}</h3><label>Precio al mes (${C.CURRENCY})<input name="price" type="number" min="0" step="1" value="${p.price}"></label><button class="btn sm" type="submit">Guardar</button><div class="msg"></div></form>`).join("")}</div>
       <h3 class="shop-h">📰 Novedades</h3>
@@ -520,6 +534,7 @@
     else if (act === "a-rmtier") { const row = el.closest(".tier-row"); if (row.parentElement.children.length > 1) row.remove(); else toast("Debe quedar al menos una opción."); }
     else if (act === "a-tpl") { const i = el.closest(".chat").querySelector("input[name=text]"); if (i) { i.value = el.dataset.text; i.focus(); } }
     else if (act === "a-toggle-staff") { const t = S.userById(id); S.setActive(id, t.active === false); route(true); }
+    else if (act === "a-sample-reset") { const cs = Object.assign({}, S.content().samples || {}); delete cs[id]; S.setList("samples", cs); S.applyContent(D); toast("Muestra restaurada ✅"); route(true); }
     else if (act === "a-del-port") { S.setList("portfolio", S.portfolio().filter((p) => p.id !== id)); route(true); }
     else if (act === "a-del-news") { S.setList("news", D.news.filter((n) => n.id !== id)); S.applyContent(D); route(true); }
     else if (act === "a-del-course") { S.setList("courses", D.courses.filter((n) => n.id !== id)); S.applyContent(D); route(true); }
@@ -577,6 +592,26 @@
       if (S.cloud) { say("Enviando invitación…"); const r = await S.addStaff(payload); if (!r.ok) return say(r.error, "err"); toast(r.emailed ? "Invitación enviada por correo ✅" : "Invitación creada, pero el correo no salió: usa el código"); return route(true); }
       if (!(d.name || "").trim() || (d.password || "").length < 8) return say("Revisa nombre y contraseña (mín. 8).", "err");
       const r = await S.addStaff(Object.assign(payload, { password: d.password })); if (!r.ok) return say(r.error, "err"); toast("Miembro añadido ✅"); route(true);
+    } else if (kind === "a-sample") {
+      const cur = (D.samples || {})[id] || {}, lim = S.cloud ? S.maxUpload : 3e6, prevCs = S.content().samples || {};
+      const audios = [...f.querySelectorAll(".aud-row")].filter((r) => !r.querySelector(".a-rm").checked).map((r) => ({ t: r.querySelector(".a-t").value.trim().slice(0, 80) || "Audio", src: r.dataset.src }));
+      let img = cur.img || "";
+      try {
+        const imf = f.ifile && f.ifile.files[0];
+        if (imf) { if (imf.size > lim) throw new Error("La imagen supera el límite."); say("Subiendo imagen…"); const r = await upl(imf, "samples"); img = S.cloud ? r.src : r.dataUrl; }
+        else if ((d.iurl || "").trim()) { if (!okUrl(d.iurl.trim())) throw new Error("El enlace de la imagen debe empezar por https://"); img = d.iurl.trim(); }
+        const af = f.afile && f.afile.files[0];
+        if (af || (d.aurl || "").trim()) {
+          let src;
+          if (af) { if (af.size > lim) throw new Error("El audio supera el límite."); say("Subiendo audio…"); const r = await upl(af, "samples"); src = S.cloud ? r.src : r.dataUrl; }
+          else { if (!okUrl(d.aurl.trim())) throw new Error("El enlace del audio debe empezar por https://"); src = d.aurl.trim(); }
+          audios.push({ t: (d.newt || "").trim().slice(0, 80) || "Audio nuevo", src });
+        }
+      } catch (e) { return say(e.message, "err"); }
+      const cs = Object.assign({}, prevCs); cs[id] = { title: (d.title || "").trim().slice(0, 120), note: (d.note || "").trim().slice(0, 400), img, audios, tts: (d.tts || "").trim().slice(0, 600) };
+      S.setList("samples", cs);
+      if (!S.saveOk()) { S.setList("samples", prevCs); S.applyContent(D); return say("Almacenamiento lleno (demo): usa un archivo más pequeño o un enlace.", "err"); }
+      S.applyContent(D); toast("Muestra guardada ✅"); route(true);
     } else if (kind === "a-service") {
       const svcCur = D.services.find((x) => x.id === id);
       const tiers = [...f.querySelectorAll(".tier-row")].map((r, i) => ({ id: r.dataset.tid || "t" + Date.now().toString(36) + i, title: r.querySelector(".t-title").value.trim().slice(0, 80), price: Math.min(50000, Math.max(0, Number(r.querySelector(".t-price").value) || 0)), per: r.querySelector(".t-per").value === "mes" ? "mes" : "único", desc: r.querySelector(".t-desc").value.trim().slice(0, 160), includes: r.querySelector(".t-inc").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 10), hot: r.querySelector(".t-hotc").checked })).filter((t) => t.title);

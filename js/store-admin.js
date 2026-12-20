@@ -118,6 +118,7 @@
       D.packs.forEach((p) => { const o = c.packs && c.packs[p.id]; if (o) Object.assign(p, o); });
       if (c.news) { D.news.length = 0; c.news.forEach((n) => D.news.push(n)); }
       if (c.courses) { D.courses.length = 0; c.courses.forEach((n) => D.courses.push(n)); }
+      if (D.samples) { D._s0 = D._s0 || JSON.parse(JSON.stringify(D.samples)); Object.keys(D._s0).forEach((k) => { D.samples[k] = JSON.parse(JSON.stringify(D._s0[k])); }); const cs = c.samples || {}; Object.keys(cs).forEach((k) => { D.samples[k] = Object.assign({}, D.samples[k] || {}, cs[k]); }); }
     },
 
     /* ---- respaldo ---- */
