@@ -47,31 +47,110 @@
       <button class="btn ${p.hot ? "" : "ghost"}" data-action="buy" data-kind="pack" data-id="${p.id}">Suscribirme</button>
     </div>`;
 
+  const theme = () => document.documentElement.dataset.theme || "light";
+  const themeIcon = () => (theme() === "dark" ? "☀️" : "🌙");
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("cmp.theme", t); } catch (e) {}
+    document.querySelectorAll("[data-action=theme]").forEach((b) => { b.textContent = themeIcon(); b.setAttribute("aria-label", t === "dark" ? "Activar modo claro" : "Activar modo oscuro"); });
+  }
+
   function nav(user) {
     return `<header class="nav"><div class="wrap in">
       <a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a>
       <nav class="menu"><a href="#/servicios">Servicios</a><a href="#/packs">Packs</a><a href="#/proceso">Cómo funciona</a><a href="#/contacto">Contacto</a></nav>
-      <div class="nav-cta">${user
+      <div class="nav-cta">
+        <button class="icon-btn" data-action="theme" aria-label="${theme() === "dark" ? "Activar modo claro" : "Activar modo oscuro"}" title="Cambiar tema">${themeIcon()}</button>
+        ${user
         ? `<a class="btn sm" href="#/panel">Mi panel</a><button class="btn sm ghost" data-action="logout">Salir</button>`
         : `<a class="btn sm ghost" href="#/login">Entrar</a><a class="btn sm" href="#/registro">Crear cuenta</a>`}</div>
     </div></header>`;
   }
-  const footer = () => `<footer><div class="wrap">© ${new Date().getFullYear()} ${esc(C.BRAND)} · creatimediapro.com · Diseño, música y web para el mundo del entretenimiento</div></footer>`;
+  const footer = () => `<footer><div class="wrap">
+    <div class="fgrid">
+      <div><a class="logo" href="#/">Creati<b>Media</b><i>Pro</i></a><p>Estudio creativo low cost para artistas, DJs, productoras y eventos.</p></div>
+      <div><b>Servicios</b>${D.services.slice(0, 5).map((x) => `<a href="#/servicios">${esc(x.title)}</a>`).join("")}</div>
+      <div><b>Tu cuenta</b><a href="#/login">Entrar</a><a href="#/registro">Crear cuenta</a><a href="#/panel">Mi panel</a><a href="#/contacto">Contacto</a></div>
+    </div>
+    <div class="copy">© ${new Date().getFullYear()} ${esc(C.BRAND)} · creatimediapro.com</div></div></footer>`;
 
   /* ---------- vistas públicas ---------- */
+  const bars = (n) => Array.from({ length: n }, (_, i) => `<span style="--i:${i};height:${30 + ((i * 37) % 60)}%"></span>`).join("");
+
   function home() {
     const names = D.services.map((s) => `<span>${esc(s.title)}</span>`).join("");
+    const minPack = Math.min(...D.packs.map((p) => p.price));
+    const faqs = [
+      ["¿Cuánto tardan las entregas?", "Los flyers animados salen desde 24 horas. Música, spots y webs tardan unos días: el plazo aparece en cada servicio y se confirma en tu pedido."],
+      ["¿Puedo pedir cambios?", "Sí. Los servicios incluyen rondas de retoques y los packs mensuales los incluyen sin coste extra. El detalle de cada uno se confirma en el presupuesto."],
+      ["¿Puedo cancelar mi pack mensual?", "Sí, cuando quieras y sin permanencia."],
+      ["¿Los archivos son míos?", "Te entregamos los archivos finales para tu uso. Las condiciones de uso comercial de cada trabajo se confirman en el presupuesto."]
+    ];
     return `
-    <section class="s home-top" id="servicios"><div class="wrap">
-      <div class="intro">
-        <span class="pill">Low cost · Entrega rápida · Packs mensuales</span>
+    <section class="banner"><div class="wrap banner-in">
+      <div>
+        <span class="pill">Estudio creativo para el mundo del entretenimiento</span>
         <h1>Tu marca <span class="grad">suena, brilla y se mueve.</span></h1>
-        <p class="lead">Elige un servicio, pídelo y descárgalo desde tu panel. Para artistas, DJs, productoras y eventos.</p>
-        <div class="cta"><a class="btn ghost" href="#/packs">Ver packs mensuales</a><a class="btn ghost" href="#/registro">Crear mi cuenta gratis</a></div>
+        <p class="lead">Logos, flyers animados, música y spots a medida, webs y automatizaciones para artistas, DJs, productoras y eventos. Todo en un solo estudio y a precio low cost.</p>
+        <div class="cta"><a class="btn lg" href="#/servicios">Explorar servicios</a><a class="btn ghost lg" href="#/packs">Packs desde ${money(minPack)}/mes</a></div>
+        <div class="trust"><span>Entregas desde 24 h</span><span>Sin permanencia</span><span>Sigue y descarga tus pedidos</span></div>
       </div>
+      <div class="stage" aria-hidden="true">
+        <div class="disc"></div>
+        <div class="phone"><div class="screen">
+          <div class="scr-top"><span>LIVE SET</span><b>● REC</b></div>
+          <div class="scr-title"><small>ESTE SÁBADO</small>TU EVENTO<br>AQUÍ</div>
+          <div class="art-eq">${bars(14)}</div>
+          <div class="scr-foot"><span>ENTRADAS</span><em style="font-style:normal">♪ 00:30</em></div>
+        </div></div>
+        <div class="chip c1">🎵 Jingle listo <b>✓</b></div>
+        <div class="chip c2">✨ Flyer animado · 24 h</div>
+        <div class="chip c3">🌐 Tu web online</div>
+      </div>
+    </div></section>
+
+    <div class="strip">
+      <div><b class="grad">${D.services.length}</b><span>servicios creativos</span></div>
+      <div><b class="grad">24 h</b><span>entregas desde</span></div>
+      <div><b class="grad">${money(minPack)}</b><span>packs desde, al mes</span></div>
+      <div><b class="grad">0</b><span>permanencia</span></div>
+    </div>
+
+    <section class="s" id="servicios"><div class="wrap">
+      <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
+      <p class="sub">Cada servicio, como un flyer: elige, pide y recíbelo en tu panel.</p>
       <div class="posters">${D.services.map((s) => poster(s)).join("")}</div>
     </div></section>
     <div class="marquee"><div class="track">${names}${names}${names}${names}</div></div>
+
+    <section class="s"><div class="wrap">
+      <div class="eyebrow">Para quién</div><h2>Creado para quienes viven del show</h2>
+      <p class="sub">Si tu trabajo es subirse a un escenario, a una cabina o a una pantalla, esto es para ti.</p>
+      <div class="aud">
+        <div class="card reveal"><div class="ic">🎤</div><h3>Artistas</h3><p>Portadas, videoclips cortos y tu web oficial.</p></div>
+        <div class="card reveal"><div class="ic">🎧</div><h3>DJs</h3><p>Logo, flyers animados y jingles para tus sets.</p></div>
+        <div class="card reveal"><div class="ic">🎬</div><h3>Productoras</h3><p>Spots y piezas de motion para tus clientes.</p></div>
+        <div class="card reveal"><div class="ic">🎉</div><h3>Eventos y locales</h3><p>Flyers de cada fecha y entradas online.</p></div>
+        <div class="card reveal"><div class="ic">📻</div><h3>Radios y podcasts</h3><p>Cortinas, spots y una identidad con carácter.</p></div>
+      </div>
+    </div></section>
+
+    <section class="s"><div class="wrap">
+      <div class="eyebrow">Por qué CreatiMediaPro</div><h2>Más que un catálogo: un estudio a tu alcance</h2>
+      <p class="sub">Pides, sigues el estado y descargas. Sin correos eternos ni sorpresas.</p>
+      <div class="bento">
+        <div class="cell b1 reveal"><div class="big-ic">📱</div><h3>Tu panel de cliente</h3><p>Sigue cada pedido en tiempo real y descarga tus archivos finales cuando estén listos.</p>
+          <div class="mock">
+            <div class="mrow"><div>Jingle para sesión DJ<small>En producción</small><div class="mini-bar"><i style="width:66%"></i></div></div><span>🎵</span></div>
+            <div class="mrow"><div>Flyer animado · Fiesta<small>Listo para descargar</small></div><span>⬇</span></div>
+            <div class="mrow"><div>Logo & identidad<small>Recibido</small><div class="mini-bar"><i style="width:20%"></i></div></div><span>🎨</span></div>
+          </div></div>
+        <div class="cell b2 reveal"><div class="big-ic">🚀</div><h3>Entregas rápidas</h3><p>Flyers animados desde 24 horas. Cada servicio muestra su plazo antes de que pidas.</p></div>
+        <div class="cell b3 reveal"><div class="big-ic">🔁</div><h3>Packs mensuales</h3><p>Contenido constante con cuota fija.</p></div>
+        <div class="cell b4 reveal"><div class="big-ic">🎧</div><h3>Pensado para el show</h3><p>Música, motion y diseño para escenarios, redes y pantallas.</p></div>
+        <div class="cell b5 reveal"><div class="big-ic">🤖</div><h3>Automatizado</h3><p>Respuestas y seguimiento de clientes conectados a tu CRM.</p></div>
+      </div>
+    </div></section>
 
     <section class="s" id="packs"><div class="wrap">
       <div class="eyebrow">Packs mensuales</div><h2>Contenido constante, cuota fija</h2>
@@ -80,16 +159,29 @@
     </div></section>
 
     <section class="s" id="proceso"><div class="wrap">
-      <div class="eyebrow">Cómo funciona</div><h2>De la idea a tu descarga</h2><p class="sub"></p>
+      <div class="eyebrow">Cómo funciona</div><h2>De la idea a tu descarga</h2><p class="sub">Cuatro pasos, todo desde tu cuenta.</p>
       <div class="steps">
         <div class="step reveal"><h3>Crea tu cuenta</h3><p>Regístrate gratis en menos de un minuto.</p></div>
         <div class="step reveal"><h3>Elige y cuéntanos</h3><p>Selecciona un servicio o pack y deja tu brief.</p></div>
-        <div class="step reveal"><h3>Seguimiento</h3><p>Ve en tu panel si está recibido, en producción o listo.</p></div>
-        <div class="step reveal"><h3>Descarga</h3><p>Baja tus archivos finales desde tu panel cuando quieras.</p></div>
+        <div class="step reveal"><h3>Seguimiento</h3><p>Mira si está recibido, en producción o listo.</p></div>
+        <div class="step reveal"><h3>Descarga</h3><p>Baja tus archivos finales desde tu panel.</p></div>
       </div>
     </div></section>
 
-    <section class="s" id="contacto"><div class="wrap narrow">
+    <section class="s" id="faq"><div class="wrap">
+      <div class="eyebrow">Dudas</div><h2>Preguntas frecuentes</h2><p class="sub"></p>
+      ${faqs.map(([q, a]) => `<details class="reveal"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+    </div></section>
+
+    <section class="s" style="padding-top:20px"><div class="wrap">
+      <div class="ctaband reveal">
+        <h2>¿Listo para que tu marca brille?</h2>
+        <p>Crea tu cuenta gratis, elige tu primer servicio y sigue tu pedido desde el panel.</p>
+        <div class="cta"><a class="btn white lg" href="#/registro">Crear mi cuenta gratis</a><a class="btn outline-w lg" href="#/servicios">Ver servicios</a></div>
+      </div>
+    </div></section>
+
+    <section class="s" id="contacto" style="padding-top:30px"><div class="wrap narrow">
       <div class="eyebrow">Contacto</div><h2>¿Dudas? Hablemos</h2><p class="sub">Cuéntanos tu proyecto y te respondemos en minutos.</p>
       <form class="f card reveal" data-form="lead" novalidate>
         <label>Nombre o nombre artístico<input name="name" autocomplete="name" required></label>
@@ -204,7 +296,7 @@
   }
 
   /* ---------- router ---------- */
-  const ANCHORS = ["servicios", "packs", "proceso", "contacto"];
+  const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto"];
   function route() {
     const [a, b] = (location.hash || "#/").replace(/^#\/?/, "").split("/");
     const user = S.user();
@@ -238,6 +330,7 @@
     if (act === "close" && e.target !== t) return;
     if (act === "buy") openCheckout(t.dataset.kind, t.dataset.id);
     else if (act === "close" || act === "close-btn") closeModal();
+    else if (act === "theme") setTheme(theme() === "dark" ? "light" : "dark");
     else if (act === "logout") { S.logout(); go(""); route(); }
     else if (act === "advance") { S.advance(t.dataset.order); route(); }
     else if (act === "download") download(t.dataset.order);
