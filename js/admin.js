@@ -28,7 +28,7 @@
 
   function nav(user) {
     return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
-      <div class="nav-cta"><button class="icon-btn" data-action="theme" aria-label="Cambiar tema" title="Cambiar tema">${themeIcon()}</button>
+      <div class="nav-cta"><button class="btn sm ghost pal-btn" data-action="a-palette" title="Buscador rápido (Ctrl+K)">🔍 <span>Buscar</span> <kbd>Ctrl K</kbd></button><button class="icon-btn" data-action="theme" aria-label="Cambiar tema" title="Cambiar tema">${themeIcon()}</button>
       <a class="btn sm ghost" href="#/">Ver web</a><button class="btn sm ghost" data-action="logout">Salir</button></div></div></header>`;
   }
   function shell(tab, body, user) {
@@ -39,6 +39,44 @@
   }
 
   /* ---------- Resumen ---------- */
+
+  /* ---------- Indicadores del dueño ---------- */
+  const spark = (vals, color) => { const m = Math.max(1, ...vals), w = 120, h = 34, st = w / Math.max(1, vals.length - 1); const pts = vals.map((v, i) => `${(i * st).toFixed(1)},${(h - 3 - (v / m) * (h - 6)).toFixed(1)}`).join(" "); return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color || "var(--accent)"}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
+  const delta = (cur, prev) => { if (!prev) return cur ? '<em class="dl up">nuevo</em>' : '<em class="dl">—</em>'; const p = Math.round(((cur - prev) / prev) * 100); return `<em class="dl ${p >= 0 ? "up" : "down"}">${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}%</em>`; };
+  function ownerKpis() {
+    const orders = S.allOrders(), cl = S.clients(), now = Date.now(), D1 = 864e5;
+    const inR = (o, a, b) => o.createdAt >= now - b * D1 && o.createdAt < now - a * D1;
+    const sum = (l) => l.reduce((a, o) => a + o.price, 0);
+    const r30 = sum(orders.filter((o) => inR(o, 0, 30))), p30 = sum(orders.filter((o) => inR(o, 30, 60)));
+    const days = lastDays(14), perDay = days.map((d) => sum(orders.filter((o) => new Date(o.createdAt).toISOString().slice(0, 10) === d.k)));
+    const mrr = sum(orders.filter((o) => (o.kind === "pack" || o.recurring) && o.payStatus === "pagado"));
+    const buyers = new Set(orders.map((o) => o.userId)).size, conv = cl.length ? Math.round((buyers / cl.length) * 100) : 0;
+    const n7 = cl.filter((c) => c.createdAt >= now - 7 * D1).length, n14 = cl.filter((c) => c.createdAt >= now - 14 * D1 && c.createdAt < now - 7 * D1).length;
+    const ticket = orders.length ? Math.round(sum(orders) / orders.length) : 0;
+    const cobrado = sum(orders.filter((o) => o.payStatus === "pagado")), pend = sum(orders) - cobrado;
+    const card = (ic, l, v, extra, sp) => `<div class="kpi"><div class="kh"><span class="ki">${ic}</span><small>${l}</small></div><b>${v}</b><div class="kf">${extra}${sp || ""}</div></div>`;
+    return `<div class="kpis">
+      ${card("💰", "Ventas · 30 días", money(r30), delta(r30, p30) + "<small>vs 30 días antes</small>", spark(perDay))}
+      ${card("🔁", "Ingresos mensuales (MRR)", money(mrr), "<small>packs y planes pagados</small>")}
+      ${card("✅", "Cobrado", money(cobrado), `<small>${money(pend)} pendiente</small>`)}
+      ${card("🧑‍💼", "Clientes", cl.length, delta(n7, n14) + `<small>${n7} ${n7 === 1 ? "nuevo" : "nuevos"} en 7 días</small>`)}
+      ${card("🎯", "Conversión", conv + "%", `<small>${buyers} de ${cl.length} han comprado</small>`)}
+      ${card("🧾", "Ticket medio", money(ticket), `<small>${orders.length} pedidos</small>`)}</div>`;
+  }
+  function ownerInsights() {
+    const orders = S.allOrders(), cl = S.clients(), today = new Date().toISOString().slice(0, 10);
+    const byS = {}; orders.forEach((o) => { const k = o.refTitle || o.title; byS[k] = byS[k] || { n: 0, v: 0 }; byS[k].n++; byS[k].v += o.price; });
+    const top = Object.entries(byS).sort((a, b) => b[1].v - a[1].v).slice(0, 5), mx = Math.max(1, ...top.map((t) => t[1].v));
+    const paid = new Set(orders.filter((o) => o.payStatus === "pagado").map((o) => o.userId)).size, buyers = new Set(orders.map((o) => o.userId)).size;
+    const fun = [["Registrados", cl.length], ["Han pedido", buyers], ["Han pagado", paid]];
+    const late = orders.filter((o) => o.due && o.due < today && o.status !== "listo"), unp = orders.filter((o) => o.payStatus !== "pagado" && o.status === "listo"), un = orders.filter((o) => !o.assignee && o.status !== "listo");
+    const al = [[late.length, "pedidos con entrega vencida", "#/admin/pedidos"], [unp.length, "entregados pendientes de cobro", "#/admin/pedidos"], [un.length, "pedidos sin asignar", "#/admin/pedidos"], [S.staffUnread(), "mensajes de clientes sin leer", "#/admin/mensajes"]];
+    return `<div class="insights">
+      <div class="card"><h3>Embudo de clientes</h3><div class="funnel">${fun.map(([l, v], i) => `<div class="fr"><span>${l}</span><div class="fb"><i style="width:${fun[0][1] ? Math.max(6, Math.round((v / fun[0][1]) * 100)) : 6}%"></i></div><b>${v}</b></div>`).join("")}</div></div>
+      <div class="card"><h3>Servicios que más venden</h3><div class="funnel">${top.length ? top.map(([l, t]) => `<div class="fr"><span>${esc(l)}</span><div class="fb"><i style="width:${Math.max(6, Math.round((t.v / mx) * 100))}%"></i></div><b>${money(t.v)}</b></div>`).join("") : '<small style="color:var(--mut)">Aún sin ventas.</small>'}</div></div>
+      <div class="card"><h3>Requiere tu atención</h3><div class="alerts">${al.map(([n, l, h]) => `<a href="${h}" class="${n ? "hot" : ""}"><b>${n}</b><span>${l}</span></a>`).join("")}</div></div></div>`;
+  }
+
   function vResumen(user) {
     const orders = S.allOrders(), owner = user.role === "owner";
     const nuevos = orders.filter((o) => o.status === "recibido"), prod = orders.filter((o) => o.status === "produccion"), done = orders.filter((o) => o.status === "listo");
@@ -51,7 +89,8 @@
       : [[myOpen.length, "Mis pendientes"], [unassigned.length, "Sin asignar"], [done.filter((o) => o.assignee === user.id).length, "Entregados por mí"], [S.staffUnread(), "Mensajes sin leer"]];
     const row = (o) => `<a class="mrow2" href="#/admin/pedidos/${o.id}"><div><b>${esc(o.title)}</b><small>${esc((S.userById(o.userId) || {}).name || "—")} · ${fdate(o.createdAt)}</small></div><span class="${o.due && o.due < today && o.status !== "listo" ? "late" : ""}">${o.due ? "Entrega " + esc(o.due.slice(5)) : ""}</span></a>`;
     return `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>${owner ? "Así va el negocio hoy." : "Esto es lo que tienes por hacer."}</p></div><a class="btn sm" href="#/admin/pedidos">Ir a pedidos</a></div>
-      <div class="stats">${stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+      ${owner ? ownerKpis() : `<div class="stats">${stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("")}</div>`}
+      ${owner ? ownerInsights() : ""}
       <div class="two"><div class="card"><h3>Pedidos de los últimos 7 días</h3>${bars(days.map((d) => ({ l: d.l, v: cnt[d.k] || 0 })))}</div>
         <div class="card"><h3>Actividad reciente</h3><div class="feed">${S.activity(8).map((a) => `<div><span>${dtm(a.ts)}</span> ${esc(a.text)}${a.by ? ` <small>· ${esc((S.userById(a.by) || {}).name || "")}</small>` : ""}</div>`).join("") || '<small style="color:var(--mut)">Sin actividad todavía.</small>'}</div></div></div>
       <div class="two" style="margin-top:20px"><div><h3 class="shop-h" style="margin-top:0">Mi trabajo pendiente</h3><div class="list">${myOpen.length ? myOpen.slice(0, 6).map(row).join("") : '<div class="empty">No tienes trabajo asignado.</div>'}</div></div>
@@ -137,9 +176,14 @@
         <div class="stats"><div class="stat"><b>${os.length}</b><span>Pedidos</span></div><div class="stat"><b>${money(os.reduce((a, o) => a + o.price, 0))}</b><span>Total comprado</span></div><div class="stat"><b>${fdate(c.createdAt)}</b><span>Cliente desde</span></div></div>
         <div class="list">${os.length ? os.map((o) => `<a class="mrow2" href="#/admin/pedidos/${o.id}"><div><b>${esc(o.title)}</b><small>${fdate(o.createdAt)} · ${money(o.price)}</small></div><span class="badge ${o.status}">${SL[o.status]}</span></a>`).join("") : '<div class="empty">Sin pedidos.</div>'}</div>`;
     }
-    return `<div class="ph"><div><h2>Clientes</h2><p>${cl.length} en total.</p></div></div>
-      <div class="tbl t5"><div class="tr th"><span>Cliente</span><span>Email</span><span>Pedidos</span><span>Total</span><span>Desde</span></div>
-      ${cl.length ? cl.map((c) => { const os = sum(c.id); return `<a class="tr" href="#/admin/clientes/${c.id}"><span><b>${esc(c.name)}</b>${c.company ? `<br><small style="color:var(--mut)">${esc(c.company)}</small>` : ""}</span><span>${esc(c.email)}</span><span>${os.length}</span><span>${money(os.reduce((a, o) => a + o.price, 0))}</span><span>${fdate(c.createdAt)}</span></a>`; }).join("") : '<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay clientes. Se registran desde la web.</span></div>'}</div>`;
+    const now = Date.now(), seg = (c) => { const n = sum(c.id).length; return [n ? "buyers" : "nobuyers", c.createdAt >= now - 7 * 864e5 ? "new" : ""].join(" "); };
+    const cnt = { all: cl.length, buyers: cl.filter((c) => sum(c.id).length).length, nobuyers: cl.filter((c) => !sum(c.id).length).length, new: cl.filter((c) => c.createdAt >= now - 7 * 864e5).length };
+    const chip = (k, l) => `<button type="button" class="chip-f ${k === "all" ? "on" : ""}" data-action="a-cseg" data-seg="${k}">${l} <b>${cnt[k]}</b></button>`;
+    return `<div class="ph"><div><h2>Clientes</h2><p>${cl.length} registrados · cada uno con su historial.</p></div><div class="row"><a class="btn sm ghost" href="#/admin/difusiones">📣 Enviar difusión</a><button class="btn sm" data-action="a-cexport">⬇ Exportar CSV</button></div></div>
+      <div class="toolbar"><input type="search" class="tsearch" data-afilter="clientes" placeholder="🔍 Buscar por nombre, email, empresa o teléfono…" aria-label="Buscar clientes"><div class="chips-f">${chip("all", "Todos")}${chip("buyers", "Con compras")}${chip("nobuyers", "Sin comprar")}${chip("new", "Nuevos (7 días)")}</div></div>
+      <div class="tbl t5" id="ctable"><div class="tr th"><span>Cliente</span><span>Email</span><span>Pedidos</span><span>Total</span><span>Desde</span></div>
+      ${cl.length ? cl.map((c) => { const os = sum(c.id); return `<a class="tr crow" data-seg="${seg(c)}" data-q="${esc([c.name, c.email, c.company, c.phone].join(" ").toLowerCase())}" href="#/admin/clientes/${c.id}"><span><b>${esc(c.name)}</b>${c.company ? `<br><small style="color:var(--mut)">${esc(c.company)}</small>` : ""}</span><span>${esc(c.email)}</span><span>${os.length}</span><span>${money(os.reduce((a, o) => a + o.price, 0))}</span><span>${fdate(c.createdAt)}</span></a>`; }).join("") : '<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay clientes. Se registran desde la web.</span></div>'}
+      <div class="tr none" hidden><span style="grid-column:1/-1;color:var(--mut)">Ningún cliente coincide con el filtro.</span></div></div>`;
   }
 
   /* ---------- Equipo (superadmin) ---------- */
@@ -371,6 +415,13 @@
     else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
     else if (act === "a-ghl-secret") { const a = new Uint8Array(24); crypto.getRandomValues(a); const v = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); const c = document.getElementById("ghl-secret"); if (c) c.textContent = v; }
+    else if (act === "a-cseg") { document.querySelectorAll('[data-action="a-cseg"]').forEach((b) => b.classList.toggle("on", b === el)); applyClientFilter(); }
+    else if (act === "a-cexport") {
+      const os = S.allOrders(), rows = [["Nombre", "Email", "Teléfono", "Empresa", "Alta", "Pedidos", "Total"]].concat(S.clients().map((c) => { const o = os.filter((x) => x.userId === c.id); return [c.name, c.email, c.phone || "", c.company || "", new Date(c.createdAt).toISOString().slice(0, 10), o.length, o.reduce((a, x) => a + x.price, 0)]; }));
+      const csv = "\ufeff" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`).join(";")).join("\r\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "clientes-creatimediapro.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Exportado ✅");
+    }
+    else if (act === "a-palette") openPalette();
     else if (act === "a-bdel") { if (confirm("¿Quitar esta difusión? Los clientes dejarán de verla.")) { S.deleteBroadcast(id); route(true); } }
     else if (act === "a-ghl-recheck") { G.status = null; G.contacts = G.convs = G.opps = G.pipes = null; route(true); }
     else if (act === "a-ghl-convreload") { if (G.cur) { delete G.msgs[G.cur.id]; ghlMsgs(G.cur.id); route(true); } }
@@ -484,6 +535,42 @@
       toast("Muestra añadida ✅"); route(true);
     }
   }
+
+  /* ---------- Filtro de clientes (en el navegador, sin recargar) ---------- */
+  function applyClientFilter() {
+    const q = ((document.querySelector('[data-afilter="clientes"]') || {}).value || "").trim().toLowerCase();
+    const on = document.querySelector('[data-action="a-cseg"].on'), seg = on ? on.dataset.seg : "all";
+    let n = 0; document.querySelectorAll("#ctable .crow").forEach((r) => { const ok = (!q || r.dataset.q.includes(q)) && (seg === "all" || r.dataset.seg.split(" ").includes(seg)); r.hidden = !ok; if (ok) n++; });
+    const none = document.querySelector("#ctable .none"); if (none) none.hidden = n > 0 || !document.querySelector("#ctable .crow");
+  }
+  document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.afilter === "clientes") applyClientFilter(); });
+
+  /* ---------- Paleta de comandos (Ctrl/⌘ + K) ---------- */
+  function openPalette() {
+    init(); const u = me(); if (!u || !S.isStaff(u) || document.getElementById("pal")) return;
+    const owner = u.role === "owner";
+    const go = (h) => () => { location.hash = h; };
+    const items = [];
+    NAV.filter((n) => !n[3] || owner).forEach(([k, ic, l]) => items.push({ t: ic + " " + l, s: "Ir a", q: l, run: go("#/admin" + (k === "resumen" ? "" : "/" + k)) }));
+    S.clients().forEach((c) => items.push({ t: "🧑‍💼 " + c.name, s: c.email, q: [c.name, c.email, c.company, c.phone].join(" "), run: go("#/admin/clientes/" + c.id) }));
+    S.allOrders().slice(0, 300).forEach((o) => items.push({ t: "📦 " + o.title, s: ((S.userById(o.userId) || {}).name || "") + " · " + money(o.price), q: o.title + " " + ((S.userById(o.userId) || {}).name || "") + " " + o.id, run: go("#/admin/pedidos/" + o.id) }));
+    if (owner) { items.push({ t: "📣 Nueva difusión", s: "Acción", q: "difusion promocion enviar nueva", run: go("#/admin/difusiones") }, { t: "🎬 Añadir muestra al portafolio", s: "Acción", q: "portafolio muestra imagen video", run: go("#/admin/contenido") }, { t: "🌙 Cambiar tema claro/oscuro", s: "Acción", q: "tema oscuro claro", run: () => window.CMP_UI.theme && window.CMP_UI.theme() }); }
+    items.push({ t: "🌐 Ver la web pública", s: "Acción", q: "web publica inicio", run: go("#/") });
+    const el = document.createElement("div"); el.id = "pal"; el.className = "pal";
+    el.innerHTML = `<div class="pal-box" role="dialog" aria-label="Buscador rápido"><input id="pal-q" placeholder="Busca clientes, pedidos o acciones…  (Esc para cerrar)" autocomplete="off"><div class="pal-list" id="pal-list"></div><div class="pal-foot"><span>↑↓ moverte</span><span>Enter abrir</span><span>Esc cerrar</span></div></div>`;
+    document.body.appendChild(el);
+    const input = el.querySelector("#pal-q"), list = el.querySelector("#pal-list"); let cur = 0, shown = [];
+    const draw = () => { const q = input.value.trim().toLowerCase(); shown = items.filter((i) => !q || (i.q + " " + i.t).toLowerCase().includes(q)).slice(0, 12); cur = Math.min(cur, Math.max(0, shown.length - 1)); list.innerHTML = shown.length ? shown.map((i, k) => `<button type="button" class="pal-i ${k === cur ? "on" : ""}" data-k="${k}"><b>${esc(i.t)}</b><small>${esc(i.s)}</small></button>`).join("") : '<div class="pal-empty">Sin resultados</div>'; };
+    const close = () => { el.remove(); document.removeEventListener("keydown", key, true); };
+    const pick = (k) => { const it = shown[k]; close(); if (it) it.run(); };
+    function key(e) { if (e.key === "Escape") { e.preventDefault(); close(); } else if (e.key === "ArrowDown") { e.preventDefault(); cur = Math.min(shown.length - 1, cur + 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); cur = Math.max(0, cur - 1); draw(); } else if (e.key === "Enter") { e.preventDefault(); pick(cur); } }
+    document.addEventListener("keydown", key, true);
+    input.addEventListener("input", () => { cur = 0; draw(); });
+    list.addEventListener("click", (e) => { const b = e.target.closest(".pal-i"); if (b) pick(Number(b.dataset.k)); });
+    el.addEventListener("mousedown", (e) => { if (e.target === el) close(); });
+    draw(); input.focus();
+  }
+  document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && location.hash.startsWith("#/admin")) { e.preventDefault(); openPalette(); } });
 
   window.CMP_ADMIN = { render, setupView, change, click, submit };
 })();

@@ -508,3 +508,29 @@ code{background:var(--line);padding:1px 6px;border-radius:6px}
 .newb{background:var(--accent);color:#fff;border-radius:99px;font-size:.68rem;font-weight:800;padding:2px 9px;text-transform:uppercase}
 .bnotice{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:18px;margin:0 0 16px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 22%,var(--card)),var(--card));border:1px solid var(--accent);color:var(--txt)}
 .bnotice>span{font-size:1.6rem}.bnotice small{display:block;color:var(--mut)}
+
+/* ===== Superadmin pro ===== */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:14px;margin-bottom:18px}
+.kpi{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--accent) 7%,var(--card)));border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;gap:4px;transition:.2s}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.kpi .kh{display:flex;align-items:center;gap:8px;color:var(--mut)}.kpi .ki{font-size:1.15rem}.kpi .kh small{font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
+.kpi>b{font-size:clamp(1.6rem,2.6vw,2.1rem);letter-spacing:-1px;line-height:1.1}
+.kpi .kf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:.8rem;min-height:34px}
+.kpi .spark{position:absolute;right:10px;bottom:8px;width:44%;height:34px;opacity:.9}
+.dl{font-style:normal;font-weight:800;font-size:.78rem;padding:2px 8px;border-radius:99px;background:var(--line)}.dl.up{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.dl.down{color:#ef4444;background:rgba(239,68,68,.12)}
+.insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
+.funnel{display:grid;gap:10px;margin-top:10px}.fr{display:grid;grid-template-columns:minmax(80px,1fr) 1.4fr auto;gap:10px;align-items:center;font-size:.88rem}
+.fb{height:9px;border-radius:99px;background:var(--line);overflow:hidden}.fb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#ff2e93)}
+.alerts{display:grid;gap:8px;margin-top:10px}.alerts a{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--line);color:var(--txt);font-size:.88rem}
+.alerts a b{min-width:26px;text-align:center;border-radius:99px;background:var(--card)}.alerts a.hot{background:color-mix(in srgb,#ef4444 14%,var(--card))}.alerts a.hot b{background:#ef4444;color:#fff}
+.toolbar{display:grid;gap:10px;margin:0 0 14px}.tsearch{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit}
+.chips-f button.chip-f{cursor:pointer;font:inherit}
+.pal-btn kbd{font:inherit;font-size:.7rem;background:var(--line);padding:1px 6px;border-radius:6px;color:var(--mut)}
+.pal{position:fixed;inset:0;z-index:200;background:rgba(10,5,22,.55);backdrop-filter:blur(6px);display:grid;align-items:start;justify-items:center;padding:12vh 16px 16px}
+.pal-box{width:min(620px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden;animation:pop .18s ease}
+.pal-box input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--txt);font:inherit;font-size:1.05rem;padding:18px 20px;outline:none}
+.pal-list{max-height:52vh;overflow:auto;padding:8px;display:grid;gap:2px}
+.pal-i{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;border:0;background:transparent;color:var(--txt);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer}
+.pal-i.on,.pal-i:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}.pal-i small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.pal-empty{padding:20px;text-align:center;color:var(--mut)}.pal-foot{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--line);color:var(--mut);font-size:.76rem}
+@media (max-width:700px){.pal-btn span,.pal-btn kbd{display:none}.kpi .spark{width:34%}}
