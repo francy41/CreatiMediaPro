@@ -24,7 +24,7 @@
 
   const PAYL = { pendiente: "Sin elegir todavía", transferencia: "Transferencia", consultar: "Quiere que le indiquemos cómo pagar", pasarela: "Compra directa (pasarela pendiente)" };
   const tierRow = (t) => `<div class="tier-row" data-tid="${esc(t.id || "")}"><div class="tr-top"><input class="t-title" placeholder="Nombre (ej. 4 flyers al mes)" value="${esc(t.title || "")}"><input class="t-price" type="number" min="0" step="1" placeholder="Precio" value="${t.price == null ? "" : esc(t.price)}"><select class="t-per"><option value="único" ${t.per !== "mes" ? "selected" : ""}>Pago único</option><option value="mes" ${t.per === "mes" ? "selected" : ""}>Cada mes</option></select><label class="t-hot"><input type="checkbox" class="t-hotc" ${t.hot ? "checked" : ""}> Destacada</label><button type="button" class="btn sm ghost" data-action="a-rmtier">Quitar</button></div><input class="t-desc" placeholder="Descripción corta" value="${esc(t.desc || "")}"><textarea class="t-inc" rows="3" placeholder="Qué incluye (uno por línea)">${esc((t.includes || []).join("\n"))}</textarea></div>`;
-  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
+  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas", 1], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
     return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
@@ -231,6 +231,32 @@
   }
 
 
+  /* ---------- Difusiones: promociones, formación y avisos a todos los clientes ---------- */
+  const AUD = { all: "Todos los clientes", buyers: "Clientes que ya compraron", nobuyers: "Registrados sin ninguna compra" };
+  const KIND = { promo: "🔥 Promoción", formacion: "🎓 Formación", aviso: "📣 Aviso" };
+  function vDifusiones() {
+    const list = S.allBroadcasts ? S.allBroadcasts() : [];
+    const dests = [["", "Sin botón"], ["#/panel/tienda", "Tienda (todos los servicios)"], ["#/panel/formacion", "Formación (cursos)"]]
+      .concat(D.courses.map((c) => ["#/panel/formacion/" + c.id, "Curso: " + c.title]))
+      .concat(D.services.map((x) => ["#/producto/" + x.id, "Servicio: " + x.title]))
+      .concat(D.packs.map((x) => ["#/producto/" + x.id, "Pack: " + x.title])).concat([["custom", "Otro enlace (https://…)"]]);
+    const cl = S.clients().filter((u) => u.active !== false);
+    return `<div class="ph"><div><h2>Difusiones</h2><p>Envía promociones, formación y avisos a todos tus clientes registrados a la vez.</p></div></div>
+      <div class="two"><form class="f card" data-form="a-bcast" novalidate><h3>Nueva difusión</h3>
+        <label>Tipo<select name="kind">${Object.entries(KIND).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label>Título<input name="title" maxlength="120" placeholder="Ej.: -20% en flyers animados esta semana" required></label>
+        <label>Mensaje<textarea name="body" rows="4" maxlength="1500" placeholder="Cuéntales la promoción o la formación nueva…"></textarea></label>
+        <label>Botón hacia…<select name="dest">${dests.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>
+        <label>Texto del botón<input name="ctaLabel" maxlength="40" placeholder="Ej.: Aprovechar oferta" value="Ver más"></label>
+        <label>Enlace propio (solo si eliges «Otro enlace»)<input name="url" placeholder="https://"></label>
+        <label>Público<select name="audience">${Object.entries(AUD).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label>Caduca el (opcional)<input type="date" name="expires"></label>
+        <label class="chk"><input type="checkbox" name="chat" checked> Enviarla también al chat de cada cliente (les llega un aviso)</label>
+        ${S.cloud ? `<label>Etiqueta de GHL (opcional, para lanzar un workflow de email/SMS)<input name="ghltag" maxlength="40" placeholder="promo-navidad"></label>` : ""}
+        <button class="btn" type="submit">Enviar a ${cl.length} cliente${cl.length === 1 ? "" : "s"} registrado${cl.length === 1 ? "" : "s"}</button><div class="msg" role="status"></div></form>
+        <div><h3 class="shop-h" style="margin-top:0">Enviadas</h3><div class="list">${list.length ? list.map((b) => `<div class="file"><span class="ic">${(KIND[b.kind] || "📣").slice(0, 2)}</span><div><b>${esc(b.title)}</b><br><small>${fdate(b.ts)} · ${esc(AUD[b.audience])} · visto por <b>${b.reads}/${b.audienceCount}</b></small></div><button class="btn sm ghost" data-action="a-bdel" data-id="${esc(b.id)}">Quitar</button></div>`).join("") : '<div class="card"><p class="muted">Aún no has enviado ninguna difusión.</p></div>'}</div></div></div>`;
+  }
+
   /* ---------- GoHighLevel (solo superadmin; el token vive en el servidor) ---------- */
   const G = { status: null, contacts: null, convs: null, opps: null, pipes: null, msgs: {}, cur: null, busy: {}, q: "", draft: {} };
   const gload = (key, action, payload, assign) => { if (G.busy[key]) return; G.busy[key] = 1; S.ghl(action, payload).then((r) => { G.busy[key] = 0; assign(r); route(true); }); };
@@ -301,8 +327,8 @@
   function render(tab, sub, user) {
     init();
     const owner = user.role === "owner";
-    if (["equipo", "estadisticas", "contenido", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
-    const views = { ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
+    if (["equipo", "estadisticas", "contenido", "difusiones", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
+    const views = { difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
     return shell(tab, (views[tab] || views.resumen)(), user);
   }
   function setupView() {
@@ -345,6 +371,7 @@
     else if (act === "a-deliver") { const o = S.order(id); if (!o || !(o.files || []).length) return toast("Sube al menos un archivo antes de entregar."); const t = document.getElementById("dmsg"); S.deliver(id, u.id, t ? t.value.trim() : ""); toast("Entregado al cliente ✅"); route(true); }
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
     else if (act === "a-ghl-secret") { const a = new Uint8Array(24); crypto.getRandomValues(a); const v = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); const c = document.getElementById("ghl-secret"); if (c) c.textContent = v; }
+    else if (act === "a-bdel") { if (confirm("¿Quitar esta difusión? Los clientes dejarán de verla.")) { S.deleteBroadcast(id); route(true); } }
     else if (act === "a-ghl-recheck") { G.status = null; G.contacts = G.convs = G.opps = G.pipes = null; route(true); }
     else if (act === "a-ghl-convreload") { if (G.cur) { delete G.msgs[G.cur.id]; ghlMsgs(G.cur.id); route(true); } }
     else if (act === "a-ghl-conv") { G.cur = { id: el.dataset.id, contactId: el.dataset.contact, name: el.dataset.name }; if (!G.msgs[G.cur.id]) ghlMsgs(G.cur.id); route(true); }
@@ -405,6 +432,18 @@
       S.setService(id, { tiers, price: Math.min(...tiers.map((t) => t.price)), delivery: d.delivery.trim(), tagline: d.tagline.trim(), includes: d.includes.split("\n").map((x) => x.trim()).filter(Boolean), media });
       if (!S.saveOk()) { S.setService(id, { media: prevMedia }); S.applyContent(D); return say("Almacenamiento lleno (demo): usa un archivo más pequeño o un enlace.", "err"); }
       S.applyContent(D); toast("Servicio guardado ✅"); route(true);
+    } else if (kind === "a-bcast") {
+      const title = (d.title || "").trim(); if (!title) return say("Pon un título.", "err");
+      let url = d.dest === "custom" ? (d.url || "").trim() : d.dest || "";
+      if (url && !/^(#\/|https:\/\/)/.test(url)) return say("El enlace debe empezar por https://", "err");
+      const n = S.clients().filter((u) => u.active !== false).length;
+      if (!confirm(`¿Enviar «${title}» a ${n} cliente(s)? No se puede deshacer.`)) return;
+      say("Enviando…");
+      const r = await S.createBroadcast({ kind: d.kind, title, body: (d.body || "").trim(), ctaLabel: url ? (d.ctaLabel || "Ver más").trim() : "", ctaUrl: url, audience: d.audience, expires: d.expires || null }, !!d.chat, me().id);
+      if (!r.ok) return say(r.error || "No se pudo enviar.", "err");
+      let extra = ""; const tag = (d.ghltag || "").trim();
+      if (tag && S.ghl) { const g = await S.ghl("tag_clients", { tag }); extra = g.ok ? ` · GHL: ${g.done} etiquetados` : ` · GHL: ${g.error || "sin conectar"}`; }
+      toast("Difusión enviada ✅" + (r.chat ? ` (${r.chat} chats)` : "") + extra); route(true);
     } else if (kind === "a-ghl-search") { G.q = (d.q || "").trim(); G.contacts = null; route(true);
     } else if (kind === "a-ghl-send") {
       const text = (d.message || "").trim(); if (!text) return say("Escribe un mensaje.", "err");

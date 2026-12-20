@@ -8,6 +8,14 @@
     musica: `<div class="art-eq" aria-hidden="true">${eq(15)}</div>`,
     spot: `<div class="art-air" aria-hidden="true"><u></u><u></u><u></u><span>🎙️</span><em>ON AIR</em></div>`,
     web: `<div class="art-browser" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div><div class="ln w70"></div><div class="ln w50"></div><div class="blk"></div><div class="ln w60"></div></div>`,
+    portada: `<div class="art-cover" aria-hidden="true"><div class="vinyl"><i></i></div><div class="sleeve"><b>♪</b></div></div>`,
+    banners: `<div class="art-ban" aria-hidden="true"><div class="b1"><i></i></div><div class="b2"><u></u><u></u></div><div class="b3">▶</div></div>`,
+    video: `<div class="art-film" aria-hidden="true"><div class="strip">${"<i></i>".repeat(10)}</div><div class="strip s2">${"<i></i>".repeat(10)}</div><b>✂</b></div>`,
+    mezcla: `<div class="art-mix" aria-hidden="true">${[0,1,2,3,4].map((i) => `<div class="fd" style="--i:${i}"><span></span></div>`).join("")}</div>`,
+    locucion: `<div class="art-voice" aria-hidden="true"><span class="mic">🎙️</span><svg viewBox="0 0 200 50"><path d="M0 25 Q12 0 25 25 T50 25 T75 25 T100 25 T125 25 T150 25 T175 25 T200 25"/></svg></div>`,
+    epk: `<div class="art-epk" aria-hidden="true"><div class="cd c3"></div><div class="cd c2"></div><div class="cd c1"><b>EPK</b><u></u><u></u></div></div>`,
+    redes: `<div class="art-grid" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map((i) => `<i style="--i:${i}"></i>`).join("")}<em>♥ 2.4K</em></div>`,
+    tickets: `<div class="art-ticket" aria-hidden="true"><div class="tk-l"><small>ENTRADA</small><b>VIP</b></div><div class="tk-r"><span></span><span></span><span></span><span></span></div></div>`,
     auto: `<svg class="art-auto" viewBox="0 0 160 100" aria-hidden="true"><path d="M30 50 C60 10 100 10 130 50" /><path d="M30 50 C60 90 100 90 130 50" /><circle cx="30" cy="50" r="13"/><circle cx="130" cy="50" r="13"/><circle cx="80" cy="20" r="9"/><circle cx="80" cy="80" r="9"/></svg>`
   };
 
@@ -23,7 +31,23 @@
     { id: "web", n: "05", cat: "Digital", title: "Página Web", tagline: "Tu web de artista, evento o negocio, lista para vender.", price: 120, delivery: "5–7 días", c1: "#4ade80", c2: "#22d3ee",
       includes: ["Diseño a medida", "Adaptada a móvil", "Formulario conectado a tu CRM"] },
     { id: "auto", n: "06", cat: "Automatización", title: "Automatizaciones", tagline: "Respuestas, reservas y seguimiento sin mover un dedo.", price: 60, delivery: "3–5 días", c1: "#a78bfa", c2: "#22d3ee",
-      includes: ["Flujos de seguimiento de leads", "Mensajes automáticos", "Agente de IA opcional"] }
+      includes: ["Flujos de seguimiento de leads", "Mensajes automáticos", "Agente de IA opcional"] },
+    { id: "portada", n: "07", cat: "Diseño", title: "Portada de Single / Álbum", tagline: "Una portada que se ve bien en Spotify y en vinilo.", price: 20, delivery: "48 h", c1: "#7c4dff", c2: "#22d3ee",
+      includes: ["Diseño a 3000×3000 px", "Versión para plataformas", "2 rondas de cambios"] },
+    { id: "banners", n: "08", cat: "Diseño", title: "Banners y Miniaturas", tagline: "Portadas de YouTube, Twitch y redes con gancho.", price: 12, delivery: "24 h", c1: "#ff5a36", c2: "#ff2e93",
+      includes: ["Tamaños para cada red", "Textos y logo incluidos", "Archivos listos para subir"] },
+    { id: "video", n: "09", cat: "Motion", title: "Edición de Video y Reels", tagline: "Tus mejores momentos, montados para enganchar.", price: 30, delivery: "48–72 h", c1: "#22d3ee", c2: "#4ade80",
+      includes: ["Montaje con ritmo y música", "Subtítulos y textos animados", "Formato vertical para reels"] },
+    { id: "mezcla", n: "10", cat: "Audio", title: "Mezcla y Mastering", tagline: "Tu tema, listo para sonar al nivel de las plataformas.", price: 35, delivery: "3–4 días", c1: "#ffb627", c2: "#ff5a36",
+      includes: ["Mezcla profesional", "Mastering para plataformas", "1 revisión incluida"] },
+    { id: "locucion", n: "11", cat: "Audio", title: "Locución Profesional", tagline: "La voz que le falta a tu spot, intro o podcast.", price: 25, delivery: "24–48 h", c1: "#ff2e93", c2: "#ffb627",
+      includes: ["Locución con tu texto", "Archivo WAV y MP3", "Tono a elegir (energético, cálido…)"] },
+    { id: "epk", n: "12", cat: "Diseño", title: "Press Kit de Artista (EPK)", tagline: "El dossier que abre puertas a escenarios y festivales.", price: 45, delivery: "3–5 días", c1: "#a78bfa", c2: "#ff2e93",
+      includes: ["Dossier PDF de 4 a 8 páginas", "Bio, fotos y enlaces", "Versión web para compartir"] },
+    { id: "redes", n: "13", cat: "Digital", title: "Gestión de Redes", tagline: "Contenido y calendario, para que solo tengas que actuar.", price: 99, delivery: "Mensual", c1: "#4ade80", c2: "#7c4dff",
+      includes: ["Calendario de publicaciones", "Diseño de cada post", "Informe mensual"] },
+    { id: "tickets", n: "14", cat: "Digital", title: "Entradas y Reservas Online", tagline: "Vende entradas o mesas sin intermediarios.", price: 90, delivery: "4–6 días", c1: "#ff2e93", c2: "#7c4dff",
+      includes: ["Página de evento con compra", "Reservas y control de aforo", "Avisos automáticos al cliente"] }
   ];
 
 
@@ -55,6 +79,46 @@
       T("landing", "Landing de 1 página", 120, "único", "Una página que presenta y vende.", ["Diseño a medida", "Adaptada a móvil", "Formulario conectado a tu CRM"]),
       T("web5", "Web de hasta 5 secciones", 249, "único", "Tu web completa de artista, evento o negocio.", ["Diseño a medida", "Hasta 5 secciones", "Galería y música / video", "Formulario y mapa"], true),
       T("tienda", "Web con reservas o tienda", 449, "único", "Para vender entradas, servicios o productos.", ["Todo lo de la web de 5 secciones", "Reservas o tienda online", "Panel para gestionarlo", "Formación de uso"])
+    ],
+    portada: [
+      T("single", "Portada de single", 20, "único", "Una portada para tu próximo lanzamiento.", ["Diseño 3000×3000 px", "Versión para plataformas", "2 rondas de cambios"]),
+      T("single-ep", "Single + versión canvas", 39, "único", "La portada y el video corto que acompaña tu tema en Spotify.", ["Portada 3000×3000 px", "Canvas animado de 8 s", "Versión para redes"], true),
+      T("album", "Álbum o EP completo", 79, "único", "Portada, contraportada y arte de cada tema.", ["Portada y contraportada", "Hasta 8 artes de pista", "Plantilla para redes"])
+    ],
+    banners: [
+      T("uno", "1 banner o miniatura", 12, "único", "Una pieza a medida para tu canal.", ["Tamaño a elegir", "Textos y logo incluidos", "1 ronda de cambios"]),
+      T("pack5", "Pack de 5 miniaturas", 39, "único", "Mantén todo tu canal con la misma imagen.", ["5 miniaturas", "Estilo coherente", "Archivos editables"], true),
+      T("mes10", "10 piezas al mes", 69, "mes", "Para quien publica cada semana.", ["10 miniaturas o banners al mes", "Entrega en 24 h", "Cambios incluidos"])
+    ],
+    video: [
+      T("reel", "1 reel o video corto", 30, "único", "Hasta 60 s con tu material.", ["Montaje con ritmo", "Música y subtítulos", "Formato vertical"]),
+      T("reels4", "4 reels al mes", 99, "mes", "Un video por semana, siempre activo.", ["4 reels al mes", "Subtítulos animados", "2 rondas de cambios"], true),
+      T("aftermovie", "Aftermovie de evento", 149, "único", "El resumen de tu fiesta en 1–2 minutos.", ["Montaje de hasta 2 min", "Música y color", "Versión corta para redes"])
+    ],
+    mezcla: [
+      T("mezcla1", "Mezcla de 1 tema", 35, "único", "Equilibrio, claridad y pegada.", ["Mezcla profesional", "1 revisión incluida", "Archivo WAV"]),
+      T("mastering", "Mezcla + mastering", 55, "único", "Listo para plataformas.", ["Mezcla profesional", "Mastering a nivel de streaming", "2 revisiones"], true),
+      T("ep", "EP de 4 temas", 179, "único", "Un sonido coherente de principio a fin.", ["4 mezclas", "Mastering de cohesión", "3 revisiones"])
+    ],
+    locucion: [
+      T("loc1", "Locución de hasta 30 s", 25, "único", "Para spots, intros y cortinillas.", ["Locución con tu texto", "WAV y MP3", "1 repetición incluida"]),
+      T("loc3", "Pack de 3 locuciones", 59, "único", "Varias piezas con la misma voz.", ["3 locuciones de hasta 30 s", "Tonos a elegir", "WAV y MP3"], true),
+      T("podcast", "Intro y cierre de podcast", 79, "único", "Tu identidad sonora de principio a fin.", ["Locución de intro y cierre", "Mezcla con música", "Versiones corta y larga"])
+    ],
+    epk: [
+      T("epk1", "Press kit básico", 45, "único", "Un dossier claro y profesional.", ["PDF de 4 páginas", "Bio, fotos y enlaces", "1 ronda de cambios"]),
+      T("epk2", "Press kit + web", 99, "único", "Dossier y versión online para compartir.", ["PDF de hasta 8 páginas", "Página web del EPK", "2 rondas de cambios"], true),
+      T("epk3", "Pack booking completo", 169, "único", "Todo lo que pide un promotor.", ["Dossier PDF y web", "Rider técnico editable", "Plantilla de correo de booking"])
+    ],
+    redes: [
+      T("rs8", "8 publicaciones al mes", 99, "mes", "Presencia constante sin esfuerzo.", ["8 posts diseñados", "Calendario mensual", "Informe de resultados"]),
+      T("rs16", "16 publicaciones al mes", 179, "mes", "Más alcance, más ventas.", ["16 posts y stories", "Calendario y copys", "Informe mensual"], true),
+      T("rs30", "Gestión completa", 299, "mes", "Nos encargamos de todo.", ["30 piezas al mes", "Reels incluidos", "Respuesta a mensajes", "Informe y estrategia"])
+    ],
+    tickets: [
+      T("tk1", "Página de evento", 90, "único", "Una página con información y reserva.", ["Diseño a medida", "Formulario de reserva", "Avisos automáticos"]),
+      T("tk2", "Venta de entradas", 199, "único", "Cobra y controla tu aforo.", ["Compra online de entradas", "Control de aforo y QR", "Panel de asistentes"], true),
+      T("tk3", "Plataforma para tu sala", 399, "único", "Todos tus eventos en un solo sitio.", ["Agenda de eventos", "Entradas y reservas de mesa", "Panel y formación de uso"])
     ],
     auto: [
       T("simple", "Automatización simple", 60, "único", "Un flujo que te ahorra tareas repetidas.", ["1 flujo de seguimiento de leads", "Mensajes automáticos", "Puesta en marcha"]),

@@ -33,6 +33,27 @@
     allOrders() { return db.orders.slice().sort((a, b) => b.createdAt - a.createdAt); },
     setStatus(id, status, by) { const o = S.order(id); if (!o) return; o.status = status; o.updatedAt = Date.now(); if (status === "listo") o.deliveredAt = Date.now(); else delete o.deliveredAt; log(`${o.title}: ${status}`, by); save(); },
     assign(id, staffId, by) { const o = S.order(id); if (!o) return; o.assignee = staffId || null; o.updatedAt = Date.now(); const w = byId(staffId); log(`${o.title}: asignado a ${w ? w.name : "nadie"}`, by); save(); },
+    /* ---- difusiones (promociones, formación, avisos) ---- */
+    _bSees(b, userId) { const has = db.orders.some((o) => o.userId === userId); return b.audience === "all" || (b.audience === "buyers" && has) || (b.audience === "nobuyers" && !has); },
+    broadcasts(userId) {
+      const now = Date.now(), r = (db.bReads || {})[userId] || [];
+      return (db.broadcasts || []).filter((b) => (!b.expires || b.expires > now) && S._bSees(b, userId)).map((b) => Object.assign({}, b, { read: r.includes(b.id) })).sort((a, b) => b.ts - a.ts);
+    },
+    unreadBroadcasts(userId) { return S.broadcasts(userId).filter((b) => !b.read).length; },
+    markBroadcastsRead(userId) { const m = (db.bReads = db.bReads || {}); const l = (m[userId] = m[userId] || []); let ch = false; S.broadcasts(userId).forEach((b) => { if (!b.read) { l.push(b.id); ch = true; } }); if (ch) save(); },
+    allBroadcasts() {
+      const cl = S.clients().filter((u) => u.active !== false);
+      return (db.broadcasts || []).slice().sort((a, b) => b.ts - a.ts).map((b) => { const aud = cl.filter((u) => S._bSees(b, u.id)); return Object.assign({}, b, { audienceCount: aud.length, reads: aud.filter((u) => ((db.bReads || {})[u.id] || []).includes(b.id)).length }); });
+    },
+    async createBroadcast(d, alsoChat, by) {
+      const b = { id: uid(), kind: d.kind, title: d.title, body: d.body, ctaLabel: d.ctaLabel, ctaUrl: d.ctaUrl, audience: d.audience, expires: d.expires || null, ts: Date.now() };
+      (db.broadcasts = db.broadcasts || []).push(b);
+      let n = 0;
+      if (alsoChat) S.clients().filter((u) => u.active !== false && S._bSees(b, u.id)).forEach((u) => { S.staffSend(u.id, by, b.title + "\n" + b.body + (b.ctaUrl ? "\n" + b.ctaLabel + ": " + b.ctaUrl : ""), [], null); n++; });
+      db.activity.push({ id: uid(), ts: Date.now(), text: "Difusión enviada: " + b.title }); save();
+      return { ok: true, chat: n };
+    },
+    deleteBroadcast(id) { db.broadcasts = (db.broadcasts || []).filter((b) => b.id !== id); save(); },
     setPayStatus(id, status) { const o = S.order(id); if (o) { o.payStatus = status === "pagado" ? "pagado" : "pendiente"; log(`${o.title}: pago ${o.payStatus}`); save(); } },
     paymentInfo() { return db.content.payment || {}; },
     setPaymentInfo(d) { db.content.payment = d; save(); },

@@ -4,7 +4,7 @@
    (contactos, membresías/portal de cliente, pagos) manteniendo la misma interfaz. */
 (function () {
   const KEY = "cmp.v1";
-  let db = { users: [], orders: [], session: null, messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], content: {} };
+  let db = { users: [], orders: [], session: null, messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], content: {}, broadcasts: [], bReads: {} };
   try { db = Object.assign(db, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
   const state = { ok: true };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); state.ok = true; } catch (e) { state.ok = false; } };

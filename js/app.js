@@ -259,6 +259,8 @@
 
   const fileRow = (o) => `<div class="file reveal"><span class="ic">📁</span><div><b>${esc(o.title)}</b><br><small>Entregado ${fdate(o.updatedAt)}</small></div>
     <button class="btn sm" data-action="download" data-order="${esc(o.id)}">Descargar</button></div>`;
+  const BK = { promo: ["🔥", "Promoción"], formacion: ["🎓", "Formación"], aviso: ["📣", "Aviso"] };
+  const bcastCard = (b) => { const k = BK[b.kind] || BK.aviso, href = /^(#\/|https:\/\/)/.test(b.ctaUrl || "") ? b.ctaUrl : ""; return `<article class="bcast ${b.kind} ${b.read ? "" : "new"}"><div class="bi">${k[0]}</div><div class="bt"><div class="nh"><span class="tagc">${k[1]}</span>${b.read ? "" : '<span class="newb">Nuevo</span>'}<small>${fdate(b.ts)}</small></div><h3>${esc(b.title)}</h3>${b.body ? `<p>${esc(b.body)}</p>` : ""}${href ? `<a class="btn sm" href="${esc(href)}" ${href.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>${esc(b.ctaLabel || "Ver más")}</a>` : ""}</div></article>`; };
   const newsCard = (n) => `<article class="news reveal"><div class="nh"><span class="tagc">${esc(n.tag)}</span><small>${fdate(n.date)}</small></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
   const courseCard = (c, userId) => { const st = courseStat(userId, c); return `
     <a class="course reveal" href="#/panel/formacion/${c.id}" style="--c1:${c.c1};--c2:${c.c2}">
@@ -274,6 +276,7 @@
     const subOrder = orders.find((o) => o.kind === "pack");
     const unread = S.unread(user.id);
     const today = new Date().toISOString().slice(0, 10);
+    const bList = S.broadcasts ? S.broadcasts(user.id) : [], bUnread = bList.filter((b) => !b.read).length;
     const calls = S.calls(user.id);
     const upcoming = calls.filter((c) => c.status === "solicitada" && c.date >= today);
     const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["cuenta", "⚙️", "Mi cuenta"]];
@@ -328,8 +331,10 @@
           <p style="color:var(--mut);margin-top:22px">Iremos añadiendo nuevos cursos y formaciones. Los verás aquí y en Novedades.</p>`;
       }
     } else if (tab === "novedades") {
-      body = `<div class="ph"><div><h2>Novedades</h2><p>Lo último de CreatiMediaPro.</p></div></div>${exNote()}
+      body = `<div class="ph"><div><h2>Novedades</h2><p>Promociones, formación y lo último de CreatiMediaPro.</p></div></div>${exNote()}
+        ${bList.length ? `<h3 class="shop-h">📣 Para ti</h3><div class="list">${bList.map(bcastCard).join("")}</div><h3 class="shop-h">📰 Novedades</h3>` : ""}
         <div class="list">${D.news.map(newsCard).join("")}</div>`;
+      if (bUnread) setTimeout(() => { if (location.hash.startsWith("#/panel/novedades")) { S.markBroadcastsRead(user.id); route(true); } }, 1500);
     } else if (tab === "pagos") {
       const total = orders.reduce((a, o) => a + o.price, 0), paid = orders.filter((o) => o.payStatus === "pagado").reduce((a, o) => a + o.price, 0), hasTr = orders.some((o) => o.payMethod === "transferencia" && o.payStatus !== "pagado");
       body = `<div class="ph"><div><h2>Pagos</h2><p>Importes de tus pedidos y facturas.</p></div></div>
@@ -351,6 +356,7 @@
     } else {
       const nextCall = upcoming[0], c0 = D.courses[0], st0 = courseStat(user.id, c0);
       body = `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>Aquí tienes todo bajo control.</p></div><a class="btn sm" href="#/panel/tienda">+ Nuevo pedido</a></div>
+        ${bList.find((b) => !b.read) ? `<a class="bnotice" href="#/panel/novedades"><span>${(BK[bList.find((b) => !b.read).kind] || BK.aviso)[0]}</span><div><b>${esc(bList.find((b) => !b.read).title)}</b><small>${bUnread > 1 ? "y " + (bUnread - 1) + " más para ti" : "Nuevo para ti"} · Ver</small></div></a>` : ""}
         <div class="stats">
           <a class="stat link" href="#/panel/servicios/pendientes"><b>${active.length}</b><span>Pendientes de entrega</span></a>
           <a class="stat link" href="#/panel/servicios/entregados"><b>${ready.length}</b><span>Entregados</span></a>
@@ -373,7 +379,7 @@
     }
     return `<div class="wrap panel">
       <aside class="side"><div class="who"><b>${esc(user.name)}</b><span>${esc(user.email)}</span></div>
-        ${tabs.map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}</a>`).join("")}</aside>
+        ${tabs.map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}${k === "novedades" && bUnread ? `<span class="cnt">${bUnread}</span>` : ""}</a>`).join("")}</aside>
       <main>${body}</main></div>`;
   }
 

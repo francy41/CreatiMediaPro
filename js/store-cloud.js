@@ -11,7 +11,7 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
   const ms = (s) => (s ? new Date(s).getTime() : 0);
   const isStaff = (u) => !!u && (u.role === "owner" || u.role === "worker");
-  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {} });
+  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {} });
   let db = empty(), loading = null, timer = null, lastSeenWrite = {};
 
   const fail = (what) => (e) => { console.error(what, e); if (window.CMP_UI) window.CMP_UI.toast("No se pudo guardar. Reintentando…"); loadAll().then(() => S.onChange && S.onChange()); };
@@ -82,6 +82,9 @@
           db.activity = (r[7].data || []).map((a) => ({ id: a.id, by: a.by_id, text: a.text, ts: ms(a.created_at) })).reverse();
         }
         if (db.me.role === "owner") db.invites = (r[staff ? 8 : 5].data || []).map((i) => ({ email: i.email, role: i.role, code: i.code, ts: ms(i.created_at) }));
+        const bq = await Promise.all([sb.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(200), sb.from("broadcast_reads").select("*")]);
+        db.broadcasts = (bq[0].data || []).map((b) => ({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.cta_label, ctaUrl: b.cta_url, audience: b.audience, expires: b.expires_at ? ms(b.expires_at) : null, ts: ms(b.created_at) }));
+        db.bReads = {}; (bq[1].data || []).forEach((x) => { (db.bReads[x.user_id] = db.bReads[x.user_id] || []).push(x.broadcast_id); });
         const ps = await sb.from("payment_settings").select("data").eq("id", 1).maybeSingle(); db.pay = (ps.data && ps.data.data) || {};
         await signAll();
       } catch (e) { console.error("loadAll", e); }
@@ -204,6 +207,31 @@
       const o = S.order(id); if (!o) return; o.assignee = staffId || null; const w = S.userById(staffId);
       run("assign", sb.from("orders").update({ assignee: staffId || null, updated_at: new Date().toISOString() }).eq("id", id)); logAct(`${o.title}: asignado a ${w ? w.name : "nadie"}`);
     },
+    /* ---- difusiones (promociones, formación, avisos) ---- */
+    _bSees(b, userId) { const has = db.orders.some((o) => o.userId === userId); return b.audience === "all" || (b.audience === "buyers" && has) || (b.audience === "nobuyers" && !has); },
+    broadcasts(userId) {
+      const now = Date.now(), r = db.bReads[userId] || [];
+      return db.broadcasts.filter((b) => (!b.expires || b.expires > now)).map((b) => Object.assign({}, b, { read: r.includes(b.id) })).sort((a, b) => b.ts - a.ts);
+    },
+    unreadBroadcasts(userId) { return S.broadcasts(userId).filter((b) => !b.read).length; },
+    markBroadcastsRead(userId) {
+      const r = (db.bReads[userId] = db.bReads[userId] || []), fresh = S.broadcasts(userId).filter((b) => !b.read); if (!fresh.length) return;
+      fresh.forEach((b) => r.push(b.id));
+      run("bread", sb.from("broadcast_reads").upsert(fresh.map((b) => ({ user_id: userId, broadcast_id: b.id })), { ignoreDuplicates: true }));
+    },
+    allBroadcasts() {
+      const cl = S.clients().filter((u) => u.active !== false);
+      return db.broadcasts.map((b) => { const aud = cl.filter((u) => S._bSees(b, u.id)); return Object.assign({}, b, { audienceCount: aud.length, reads: aud.filter((u) => (db.bReads[u.id] || []).includes(b.id)).length }); });
+    },
+    async createBroadcast(d, alsoChat) {
+      const ins = await sb.from("broadcasts").insert({ kind: d.kind, title: d.title, body: d.body, cta_label: d.ctaLabel, cta_url: d.ctaUrl, audience: d.audience, expires_at: d.expires ? new Date(d.expires).toISOString() : null, created_by: db.me.id }).select().single();
+      if (ins.error) return { ok: false, error: "No se pudo publicar (revisa el enlace: debe empezar por #/ o https://)." };
+      let n = 0;
+      if (alsoChat) { const r = await sb.rpc("broadcast_to_chat", { bid: ins.data.id }); n = r.data || 0; }
+      logAct("Difusión enviada: " + d.title);
+      await loadAll(); return { ok: true, chat: n };
+    },
+    deleteBroadcast(id) { db.broadcasts = db.broadcasts.filter((b) => b.id !== id); run("bdel", sb.from("broadcasts").delete().eq("id", id)); },
     setPayStatus(id, status) {
       const o = S.order(id); if (!o) return; o.payStatus = status === "pagado" ? "pagado" : "pendiente";
       run("pay", sb.from("orders").update({ pay_status: o.payStatus, updated_at: new Date().toISOString() }).eq("id", id)); logAct(`${o.title}: pago ${o.payStatus}`);
