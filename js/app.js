@@ -218,7 +218,7 @@
         ${reg ? '<label class="chk"><input type="checkbox" name="consent"> Acepto ser contactado por email, SMS o WhatsApp y la política de privacidad.</label>' : ""}
         <button class="btn" type="submit">${reg ? "Crear cuenta" : "Entrar"}</button><div class="msg" role="status"></div>
       </form>
-      <p class="switch">${team ? '<a href="#/login">Soy cliente</a>' : reg ? '¿Ya tienes cuenta? <a href="#/login">Entra aquí</a>' : '¿Primera vez? <a href="#/registro">Crea tu cuenta</a>'}</p>
+      <p class="switch">${team ? '<a href="#/equipo/registro">Primer acceso o invitación</a> · <a href="#/login">Soy cliente</a>' : reg ? '¿Ya tienes cuenta? <a href="#/login">Entra aquí</a>' : '¿Primera vez? <a href="#/registro">Crea tu cuenta</a>'}</p>
     </div></div>`;
   }
 
@@ -285,7 +285,7 @@
       const msgs = S.messages(user.id);
       body = `<div class="ph"><div><h2>Mensajes</h2><p>Habla directamente con nuestro equipo.</p></div><a class="btn sm ghost" href="#/panel/llamadas">📞 Agendar llamada</a></div>
         ${demoNote(C.WEBHOOK_URL ? "Modo demostración: la conversación se guarda en este navegador." : "Modo demostración: la conversación se guarda solo en este navegador y el equipo aún no la recibe (falta conectar GHL).")}
-        <div class="chat"><div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === "client" ? "me" : "team"}"><small>${m.from === "client" ? "Tú" : esc(m.by || "CreatiMediaPro")} · ${timeLabel(m.ts)}</small>${m.text ? `<p>${esc(m.text)}</p>` : ""}${(m.files || []).length ? `<div class="atts">${m.files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : ""}</div>`).join("") : `<div class="empty">Aún no hay mensajes. Escríbenos cuando quieras.</div>`}</div>
+        <div class="chat"><div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === "client" ? "me" : "team"}"><small>${m.from === "client" ? "Tú" : esc(m.by || "CreatiMediaPro")} · ${timeLabel(m.ts)}</small>${m.text ? `<p>${esc(m.text)}</p>` : ""}${(m.files || []).length ? `<div class="atts">${m.files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : ""}</div>`).join("") : `<div class="empty">Aún no hay mensajes. Escríbenos cuando quieras.</div>`}</div>
         <form class="chat-in" data-form="message" novalidate><input name="text" placeholder="Escribe tu mensaje…" autocomplete="off" maxlength="800"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div>`;
     } else if (tab === "llamadas") {
       const past = calls.filter((c) => !(c.status === "solicitada" && c.date >= today));
@@ -391,7 +391,11 @@
   function download(orderId) {
     const o = S.order(orderId); if (!o) return;
     if ((o.files || []).length) {
-      o.files.forEach((f, i) => setTimeout(() => { const a = document.createElement("a"); a.href = f.dataUrl; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 300));
+      o.files.forEach((f, i) => setTimeout(async () => {
+        let href = f.dataUrl;
+        if (/^https?:/i.test(href)) { try { href = URL.createObjectURL(await (await fetch(href)).blob()); } catch (e) { window.open(f.dataUrl, "_blank", "noopener"); return; } }
+        const a = document.createElement("a"); a.href = href; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      }, i * 400));
       return;
     }
     const txt = `${C.BRAND} · Entrega de demostración\n\nPedido: ${o.title} (#${o.id})\nFecha: ${fdate(o.updatedAt)}\n\nEste archivo es un marcador. En producción aquí se entregará el archivo final (diseño, audio, video o web).\n`;
@@ -412,7 +416,7 @@
       html = window.CMP_ADMIN.render(b || "resumen", c, user);
     } else if (a === "equipo") {
       if (user && S.isStaff(user)) { go("admin"); return; }
-      html = nav(user) + (S.hasStaff() ? authView("login", true) : window.CMP_ADMIN.setupView()) + footer();
+      html = nav(user) + (b === "registro" || !S.hasStaff() ? window.CMP_ADMIN.setupView() : authView("login", true)) + footer();
     } else if (a === "panel") {
       if (!user) { go("login"); return; }
       if (S.isStaff(user)) { go("admin"); return; }
@@ -478,6 +482,7 @@
         const r = await S.register(d);
         if (!r.ok) return say(r.error, "err");
         notify("registro", { first_name: d.name.trim().split(/\s+/)[0], last_name: d.name.trim().split(/\s+/).slice(1).join(" "), email: d.email, phone: d.phone });
+        if (r.pending) return say("Te hemos enviado un email para confirmar tu cuenta. Confírmala y después entra.", "ok");
         toast("¡Cuenta creada! Bienvenido 🎉"); go("panel"); route();
       } else if (kind === "login") {
         if (!emailOk || !d.password) return say("Introduce email y contraseña.", "err");
@@ -519,12 +524,14 @@
     if (p && !p.contains(e.relatedTarget)) { p.style.removeProperty("--rx"); p.style.removeProperty("--ry"); }
   });
   document.addEventListener("change", (e) => { const t = e.target.closest("[data-change]"); if (t) window.CMP_ADMIN.change(t.dataset.change, t); });
-  window.addEventListener("storage", (e) => {
-    if (e.key !== "cmp.v1") return;
-    S._reload(); S.applyContent(D);
+  const refresh = (force) => {
+    S.applyContent(D);
+    if (force === true) { if (!S.user() && /^#\/(panel|admin)/.test(location.hash)) go(""); return route(); }
     const a = document.activeElement;
-    if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a.value || a.type === "file"))) route(true);
-  });
+    if (!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && (a.value || a.type === "file"))) route(true);
+  };
+  S.onChange = refresh;
+  window.addEventListener("storage", (e) => { if (e.key !== "cmp.v1" || S.cloud) return; S._reload(); refresh(); });
   window.CMP_UI = { esc, money, fdate, toast, go, route, theme, themeIcon };
   window.addEventListener("hashchange", () => { closeModal(); route(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
@@ -536,5 +543,5 @@
     s.setAttribute("data-widget-id", C.CHAT_WIDGET_ID);
     document.body.appendChild(s);
   }
-  route();
+  Promise.resolve(S.init ? S.init() : null).catch((e) => console.error(e)).then(() => { S.applyContent(D); route(); });
 })();

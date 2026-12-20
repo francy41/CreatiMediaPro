@@ -15,18 +15,33 @@ Sitio estático (HTML + CSS + JS, sin build). Funciona abriendo `index.html` en 
 | `js/store.js` | Cuentas, pedidos, mensajes, llamadas y progreso de cursos (ahora en `localStorage`) |
 | `js/store-admin.js` | Equipo, entregas, chat interno, estadísticas y contenido editable (misma base demo) |
 | `js/admin.js` | Back office del equipo (`#/admin`): vistas y acciones |
+| `js/store-cloud.js` | **Almacén real sobre Supabase** (se activa si `config.js` tiene `SUPABASE_URL`) |
+| `js/vendor/supabase.js` | Librería oficial `@supabase/supabase-js` 2.120.1 (bundle de navegador) |
 | `js/app.js` | Vistas, rutas (`#/panel`, `#/login`…) y eventos |
+
+## Servidor real (Supabase)
+
+Proyecto **CreatiMediaPro** (región eu-central-1). `js/config.js` lleva la URL y la clave *publishable*, que son públicas por diseño; la seguridad la dan las reglas de la base de datos (RLS). **Nunca** pongas la clave `service_role` en el repositorio.
+
+- **Cuentas:** Supabase Auth (email + contraseña). Roles: `client`, `worker`, `owner`.
+- **Primer superadmin:** se crea en `#/equipo` con un *código de primer acceso* que vive solo en la base (`private_config`) y se borra al usarse.
+- **Trabajadores:** el superadmin los invita (Equipo → Generar invitación) y pasa el código; la persona entra en `#/equipo/registro` con ese email y código.
+- **Tablas:** `profiles`, `orders`, `order_notes`, `order_files`, `messages`, `calls`, `progress`, `team_messages`, `team_seen`, `activity`, `site_content`, `staff_invites`, `private_config`.
+- **Permisos:** cliente solo ve y escribe lo suyo; equipo ve todo; superadmin gestiona equipo y contenido. Entrega, invitaciones y lecturas pasan por funciones SQL que comprueban el rol.
+- **Archivos:** bucket privado `files` (entregas y adjuntos, URLs firmadas) y bucket público `portfolio` (muestras de la portada; solo imágenes/video).
+- **Tiempo real:** los mensajes y pedidos se actualizan en vivo.
+- Las migraciones están en el historial del proyecto de Supabase. Si `SUPABASE_URL` queda vacío, la web vuelve al modo demostración.
 
 ## Back office (equipo)
 
-- Acceso: pie de la web → **Acceso equipo** (`#/equipo`). La primera vez crea el **superadmin**.
+- Acceso: pie de la web → **Acceso equipo** (`#/equipo`). El primer acceso crea el **superadmin** (con el código de primer acceso).
 - **Superadmin**: resumen, pedidos (tablero Nuevo / En producción / Entregado), chat con clientes, chat del equipo, clientes, equipo (añadir/desactivar trabajadores), estadísticas, contenido (muestras de la portada, precios, packs, novedades, cursos) y ajustes/conexiones.
 - **Trabajador**: resumen, sus pedidos, chat con clientes, chat del equipo y clientes.
 - Entrega: el trabajador sube archivos al pedido y pulsa «Entregar al cliente»; el cliente lo recibe en su chat y en Descargas.
-- La sesión es por pestaña, así puedes probar equipo y cliente a la vez en dos pestañas del mismo navegador.
-- Ajustes → «Cargar datos de ejemplo» llena el back office con clientes y pedidos ficticios; se pueden borrar.
+- La sesión es por pestaña en modo demo. Con Supabase la sesión es normal y entra desde cualquier dispositivo.
+- Solo en modo demo: Ajustes → «Cargar datos de ejemplo».
 
-## Estado actual: modo demostración
+## Modo demostración (sin Supabase)
 
 - Cuentas, pedidos, mensajes, archivos y contenido se guardan **solo en el navegador** (localStorage). Equipo y clientes solo se ven entre sí en el mismo navegador.
 - El acceso del equipo **no es seguro** en demo: cualquiera con acceso al navegador puede abrirlo. Con servidor real irá protegido.
@@ -47,6 +62,7 @@ No guardes tokens ni claves privadas en este repositorio.
 
 - Definir precios reales de servicios y packs (`js/data.js`).
 - URL del webhook de GHL.
-- Servidor real (cuentas con roles, archivos, tiempo real) y acceso seguro del equipo.
+- Supabase: desactivar «Confirm email» o configurar SMTP propio (el correo integrado está muy limitado) y activar la protección de contraseñas filtradas (plan Pro).
+- Validar precios en el servidor antes de cobrar (hoy el precio del pedido lo manda el navegador).
 - Pasarela de pago y almacén real de cuentas, mensajes, entregas y cursos (backend).
 - Sustituir los cursos y novedades de ejemplo (`js/data.js`).

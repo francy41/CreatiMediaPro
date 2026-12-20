@@ -9,8 +9,10 @@
   const SL = { recibido: "Nuevo", produccion: "En producción", listo: "Entregado" };
   const ROLE = { owner: "Superadmin", worker: "Trabajador" };
   const me = () => S.user();
-  const attach = (files) => (files && files.length ? `<div class="atts">${files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : "");
+  const attach = (files) => (files && files.length ? `<div class="atts">${files.map((f) => /^image\//.test(f.type) ? `<a href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}"><img class="att-img" src="${f.dataUrl}" alt="${esc(f.name)}"></a>` : `<a class="att" href="${f.dataUrl}" target="_blank" rel="noopener" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join("")}</div>` : "");
   const okUrl = (u) => /^(https?:\/\/|data:(image|video)\/)/i.test(u || "");
+  const maxUp = () => (S.cloud ? S.maxUpload : 1.5e6);
+  const upl = (file, scope) => (S.cloud ? S.uploadFile(scope, file) : readFile(file, scope === "portfolio" ? 3e6 : 1.5e6));
   function readFile(f, max) {
     return new Promise((res, rej) => {
       if (f.size > max) return rej(new Error("«" + f.name + "» pesa más de " + (max / 1e6).toFixed(1) + " MB (en la demo). Con el servidor real no habrá este límite."));
@@ -87,7 +89,7 @@
           <div class="card"><h3>Entregables</h3>
             <div class="list" style="margin:10px 0">${(o.files || []).map((f) => `<div class="file"><span class="ic">${/^image\//.test(f.type) ? "🖼️" : /^video\//.test(f.type) ? "🎞️" : /^audio\//.test(f.type) ? "🎵" : "📄"}</span><div><b>${esc(f.name)}</b><br><small>${(f.size / 1024).toFixed(0)} KB</small></div><button class="btn sm ghost" data-action="a-rmfile" data-id="${o.id}" data-file="${f.id}">Quitar</button></div>`).join("") || '<small style="color:var(--mut)">Aún no hay archivos.</small>'}</div>
             <label class="upl">⬆ Subir archivos (flyer, audio, video, PDF…)<input type="file" multiple data-change="a-upload" data-id="${o.id}"></label>
-            <small style="color:var(--mut);display:block;margin-top:6px">Demo: máx. 1,5 MB por archivo. Con el servidor real, sin este límite.</small>
+            <small style="color:var(--mut);display:block;margin-top:6px">${S.cloud ? "Hasta 45 MB por archivo." : "Demo: máx. 1,5 MB por archivo."}</small>
             ${o.status === "listo" ? '<div class="demo-note" style="margin-top:12px">Pedido entregado. El cliente ya puede descargar estos archivos.</div>' : `<label style="margin-top:14px">Mensaje para el cliente (opcional)<textarea id="dmsg" rows="2" placeholder="Aquí tienes tu flyer. ¡Dime si cambiamos algo!"></textarea></label><button class="btn" style="margin-top:10px;width:100%" data-action="a-deliver" data-id="${o.id}">🚀 Entregar al cliente</button>`}</div>
           <div class="card"><h3>Conversación con ${esc(c.name.split(" ")[0])}</h3>
             <div class="chat-log mini">${msgs.map((m) => `<div class="bub ${m.from === "team" ? "me" : "team"}"><small>${m.from === "team" ? esc(m.by || "Equipo") : esc(c.name)} · ${dtm(m.ts)}</small><p>${esc(m.text)}</p>${attach(m.files)}</div>`).join("") || '<small style="color:var(--mut)">Sin mensajes.</small>'}</div>
@@ -143,12 +145,13 @@
       <div class="two"><div class="list">${S.staff().map((u) => { const mine = orders.filter((o) => o.assignee === u.id); return `<div class="order"><div class="top"><div class="who2"><span class="av lg">${esc(ini(u.name))}</span><div><h3>${esc(u.name)}</h3><small>${esc(u.email)}</small></div></div><span class="badge ${u.role === "owner" ? "listo" : "recibido"}">${ROLE[u.role]}</span></div>
           <small>${mine.filter((o) => o.status !== "listo").length} en curso · ${mine.filter((o) => o.status === "listo").length} entregados ${u.active === false ? "· <b>Desactivado</b>" : ""}</small>
           ${u.role !== "owner" ? `<div class="row"><button class="btn sm ghost" data-action="a-toggle-staff" data-id="${u.id}">${u.active === false ? "Reactivar" : "Desactivar"}</button></div>` : ""}</div>`; }).join("")}</div>
-        <form class="f card" data-form="a-addstaff" novalidate><h3>Añadir miembro</h3>
-          <label>Nombre<input name="name" required></label><label>Email<input name="email" type="email" required></label>
-          <label>Contraseña inicial (mín. 8)<input name="password" type="password" autocomplete="new-password" required></label>
+        <div class="stack-v"><form class="f card" data-form="a-addstaff" novalidate><h3>${S.cloud ? "Invitar a un miembro" : "Añadir miembro"}</h3>
+          ${S.cloud ? "" : '<label>Nombre<input name="name" required></label>'}<label>Email<input name="email" type="email" required></label>
+          ${S.cloud ? "" : '<label>Contraseña inicial (mín. 8)<input name="password" type="password" autocomplete="new-password" required></label>'}
           <label>Rol<select name="role"><option value="worker">Trabajador</option><option value="owner">Superadmin</option></select></label>
-          <button class="btn" type="submit">Crear acceso</button><div class="msg" role="status"></div>
-          <small style="color:var(--mut)">Entra desde «Acceso equipo» (pie de la web) con ese email y contraseña.</small></form></div>`;
+          <button class="btn" type="submit">${S.cloud ? "Generar invitación" : "Crear acceso"}</button><div class="msg" role="status"></div>
+          <small style="color:var(--mut)">${S.cloud ? "Te daremos un código. Pásaselo a esa persona: entra en «Acceso equipo» → «Primer acceso o invitación» con ese email y el código." : "Entra desde «Acceso equipo» (pie de la web) con ese email y contraseña."}</small></form>
+          ${S.cloud && S.invites().length ? `<div class="card"><h3>Invitaciones pendientes</h3><div class="list" style="margin-top:10px">${S.invites().map((i) => `<div class="file"><div><b>${esc(i.email)}</b><br><small>${ROLE[i.role]} · código: <code>${esc(i.code)}</code></small></div></div>`).join("")}</div></div>` : ""}</div></div>`;
   }
 
   /* ---------- Estadísticas (superadmin) ---------- */
@@ -176,7 +179,7 @@
         <label>Servicio<select name="tag">${D.services.map((s) => `<option>${esc(s.title)}</option>`).join("")}</select></label>
         <label>Subir imagen o video<input type="file" name="file" accept="image/*,video/*"></label>
         <label>…o pegar enlace (https://…) a imagen o video<input name="url" placeholder="https://"></label>
-        <small style="color:var(--mut)">Demo: archivos de hasta 3 MB. Con el servidor real, sin límite.</small>
+        <small style="color:var(--mut)">${S.cloud ? "JPG, PNG, WEBP, GIF, MP4 o WEBM, hasta 45 MB." : "Demo: archivos de hasta 3 MB."}</small>
         <button class="btn" type="submit">Añadir a la portada</button><div class="msg" role="status"></div></form>
         <div class="gal">${port.length ? port.map((p) => `<div class="gitem">${p.type === "video" ? `<video src="${esc(p.src)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(p.src)}" alt="${esc(p.title)}">`}<div><b>${esc(p.title)}</b><small>${esc(p.tag)}</small></div><button class="btn sm ghost" data-action="a-del-port" data-id="${p.id}">Eliminar</button></div>`).join("") : '<div class="empty">Aún no hay muestras. Aparecerán en la portada como «Nuestro trabajo».</div>'}</div></div>
       <h3 class="shop-h">🛍️ Servicios</h3>
@@ -206,12 +209,12 @@
         <div class="file"><span class="ic">🔗</span><div><b>GoHighLevel · webhook</b><br><small>Recibe leads, registros, pedidos, mensajes y llamadas (js/config.js → WEBHOOK_URL)</small></div>${st(!!C.WEBHOOK_URL)}</div>
         <div class="file"><span class="ic">🤖</span><div><b>GoHighLevel · Studio IA (chat widget)</b><br><small>CHAT_WIDGET_ID en js/config.js</small></div>${st(!!C.CHAT_WIDGET_ID)}</div>
         <div class="file"><span class="ic">🌐</span><div><b>Hosting · Vercel</b><br><small>Despliegue automático desde GitHub. Dominio propio pendiente.</small></div>${st(true)}</div>
-        <div class="file"><span class="ic">🗄️</span><div><b>Base de datos y cuentas</b><br><small>Ahora en el navegador (demo). Siguiente paso: servidor real (Supabase).</small></div>${st(false, "Demo")}</div>
+        <div class="file"><span class="ic">🗄️</span><div><b>Base de datos y cuentas</b><br><small>${S.cloud ? "Supabase (Fráncfort): cuentas, pedidos, chats y archivos reales." : "Ahora en el navegador (demo). Siguiente paso: servidor real (Supabase)."}</small></div>${S.cloud ? st(true) : st(false, "Demo")}</div>
         <div class="file"><span class="ic">💳</span><div><b>Pasarela de pago</b><br><small>Pendiente de elegir proveedor.</small></div>${st(false)}</div>
       </div>
       <h3 class="shop-h">Datos</h3>
-      <div class="card"><p style="color:var(--mut);margin-bottom:14px">Todo está guardado solo en este navegador. Exporta una copia si quieres conservarlo.</p>
-        <div class="row">${demos ? '<button class="btn ghost" data-action="a-clear-demo">Borrar datos de ejemplo</button>' : '<button class="btn" data-action="a-seed">Cargar datos de ejemplo</button>'}<button class="btn ghost" data-action="a-export">⬇ Exportar copia (JSON)</button><button class="btn ghost" data-action="a-reset">Borrar todo y reiniciar</button></div></div>`;
+      <div class="card"><p style="color:var(--mut);margin-bottom:14px">${S.cloud ? "Tus datos están en Supabase. Aquí puedes exportar una copia de lo que ves." : "Todo está guardado solo en este navegador. Exporta una copia si quieres conservarlo."}</p>
+        <div class="row">${S.cloud ? "" : demos ? '<button class="btn ghost" data-action="a-clear-demo">Borrar datos de ejemplo</button>' : '<button class="btn" data-action="a-seed">Cargar datos de ejemplo</button>'}<button class="btn ghost" data-action="a-export">⬇ Exportar copia (JSON)</button>${S.cloud ? "" : '<button class="btn ghost" data-action="a-reset">Borrar todo y reiniciar</button>'}</div></div>`;
   }
 
   /* ---------- API pública ---------- */
@@ -224,10 +227,14 @@
   }
   function setupView() {
     init();
-    return `<div class="wrap auth"><div class="narrow"><div class="eyebrow">Primer acceso</div><h2>Crea el superadmin</h2><p class="sub">Será la cuenta principal del equipo. Después podrás añadir trabajadores.</p>
-      ${C.DEMO_MODE ? '<div class="demo-note">Modo demostración: este acceso vive solo en este navegador y no es seguro. Con el servidor real el acceso del equipo estará protegido.</div>' : ""}
+    const first = !S.hasStaff();
+    return `<div class="wrap auth"><div class="narrow"><div class="eyebrow">${first ? "Primer acceso" : "Invitación"}</div><h2>${first ? "Crea el superadmin" : "Crea tu acceso de equipo"}</h2><p class="sub">${first ? "Será la cuenta principal del equipo. Después podrás invitar a trabajadores." : "Usa el email invitado y el código que te dio el superadmin."}</p>
+      ${C.DEMO_MODE && !S.cloud ? '<div class="demo-note">Modo demostración: este acceso vive solo en este navegador y no es seguro. Con el servidor real el acceso del equipo estará protegido.</div>' : ""}
       <form class="f card" data-form="a-setup" novalidate><label>Nombre<input name="name" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label>
-      <label>Contraseña (mín. 8)<input name="password" type="password" required autocomplete="new-password"></label><button class="btn" type="submit">Crear superadmin</button><div class="msg" role="status"></div></form></div></div>`;
+      <label>Contraseña (mín. 8)<input name="password" type="password" required autocomplete="new-password"></label>
+      ${S.cloud ? '<label>Código de acceso<input name="code" required autocomplete="off" placeholder="Código recibido"></label>' : ""}
+      <button class="btn" type="submit">${first ? "Crear superadmin" : "Crear acceso"}</button><div class="msg" role="status"></div></form>
+      ${first ? "" : '<p class="switch"><a href="#/equipo">Ya tengo acceso</a></p>'}</div></div>`;
   }
 
   async function change(act, el) {
@@ -238,8 +245,10 @@
     else if (act === "a-due") { S.setDue(id, el.value); toast("Fecha guardada"); }
     else if (act === "a-upload") {
       const files = [...el.files]; if (!files.length) return;
-      try { const read = await Promise.all(files.map((f) => readFile(f, 1.5e6))); S.addFiles(id, read);
-        if (!S.saveOk()) { read.forEach((f) => 0); const o = S.order(id); o.files = o.files.slice(0, o.files.length - read.length); toast("Almacenamiento lleno: usa archivos más pequeños (demo)."); }
+      try {
+        if (files.some((f) => f.size > maxUp())) throw new Error("Un archivo supera el límite de " + (maxUp() / 1e6).toFixed(1).replace(".0", "") + " MB.");
+        toast("Subiendo…"); const read = await Promise.all(files.map((f) => upl(f, "orders/" + id))); S.addFiles(id, read);
+        if (!S.saveOk()) { const o = S.order(id); o.files = o.files.slice(0, o.files.length - read.length); toast("Almacenamiento lleno: usa archivos más pequeños (demo)."); }
         else toast(read.length + " archivo(s) subido(s)");
       } catch (e) { toast(e.message); }
       route(true);
@@ -254,7 +263,7 @@
     else if (act === "a-rmfile") { S.removeFile(id, el.dataset.file); route(true); }
     else if (act === "a-tpl") { const i = el.closest(".chat").querySelector("input[name=text]"); if (i) { i.value = el.dataset.text; i.focus(); } }
     else if (act === "a-toggle-staff") { const t = S.userById(id); S.setActive(id, t.active === false); route(true); }
-    else if (act === "a-del-port") { S._db().content.portfolio = S.portfolio().filter((p) => p.id !== id); S._save(); route(true); }
+    else if (act === "a-del-port") { S.setList("portfolio", S.portfolio().filter((p) => p.id !== id)); route(true); }
     else if (act === "a-del-news") { S.setList("news", D.news.filter((n) => n.id !== id)); S.applyContent(D); route(true); }
     else if (act === "a-del-course") { S.setList("courses", D.courses.filter((n) => n.id !== id)); S.applyContent(D); route(true); }
     else if (act === "a-seed") { S.seedDemo(); toast("Datos de ejemplo cargados"); route(true); }
@@ -267,24 +276,27 @@
     init();
     if (kind === "a-setup") {
       if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email || "") || (d.password || "").length < 8) return say("Revisa nombre, email y contraseña (mín. 8).", "err");
+      if (S.cloud && !(d.code || "").trim()) return say("Introduce el código de acceso.", "err");
       const r = await S.createOwner(d); if (!r.ok) return say(r.error, "err");
-      S.loginAs(r.user.id); toast("Superadmin creado 🎉"); go("admin"); return route();
+      if (r.pending) return say("Te enviamos un email para confirmar la cuenta. Confírmala y entra desde «Acceso equipo».", "ok");
+      S.loginAs(r.user.id); toast(S.isStaff(r.user) ? "Acceso de equipo creado 🎉" : "Cuenta creada"); go(S.isStaff(r.user) ? "admin" : "panel"); return route();
     }
     const u = me(); if (!u || !S.isStaff(u)) return;
     const owner = u.role === "owner", id = f.dataset.id;
     if (kind === "a-note") { const t = (d.text || "").trim(); if (!t) return; S.addNote(id, t, u.id); route(true); }
     else if (kind === "a-msg") {
       const t = (d.text || "").trim(), file = f.file && f.file.files[0]; let files = [];
-      if (file) { try { files = [await readFile(file, 1.5e6)]; } catch (e) { return say(e.message, "err"); } }
+      if (file) { try { if (file.size > maxUp()) throw new Error("El archivo supera el límite."); files = [await upl(file, "chat/" + f.dataset.user)]; } catch (e) { return say(e.message, "err"); } }
       if (!t && !files.length) return;
       S.staffSend(f.dataset.user, u.id, t, files, f.dataset.order); if (!S.saveOk()) toast("Almacenamiento lleno (demo): el adjunto puede no haberse guardado.");
       route(true); const i = document.querySelector("[data-form=a-msg] input[name=text]"); i && i.focus();
     } else if (kind === "a-team") {
       const t = (d.text || "").trim(), file = f.file && f.file.files[0]; let files = [];
-      if (file) { try { files = [await readFile(file, 1.5e6)]; } catch (e) { return say(e.message, "err"); } }
+      if (file) { try { if (file.size > maxUp()) throw new Error("El archivo supera el límite."); files = [await upl(file, "team")]; } catch (e) { return say(e.message, "err"); } }
       if (!t && !files.length) return; S.teamSend(f.dataset.ch, u.id, t, files); route(true);
     } else if (!owner) return;
     else if (kind === "a-addstaff") {
+      if (S.cloud) { if (!/^\S+@\S+\.\S+$/.test(d.email || "")) return say("Revisa el email.", "err"); const r = await S.addStaff(d); if (!r.ok) return say(r.error, "err"); toast("Invitación creada ✅"); return route(true); }
       if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email || "") || (d.password || "").length < 8) return say("Revisa nombre, email y contraseña (mín. 8).", "err");
       const r = await S.addStaff(d); if (!r.ok) return say(r.error, "err"); toast("Miembro añadido ✅"); route(true);
     } else if (kind === "a-service") {
@@ -303,7 +315,7 @@
       if (!d.title.trim()) return say("Pon un título.", "err");
       let src = "", type = "image";
       const file = f.file && f.file.files[0];
-      if (file) { try { const r = await readFile(file, 3e6); src = r.dataUrl; type = /^video\//.test(r.type) ? "video" : "image"; } catch (e) { return say(e.message, "err"); } }
+      if (file) { try { if (file.size > (S.cloud ? S.maxUpload : 3e6)) throw new Error("El archivo supera el límite."); const r = await upl(file, "portfolio"); src = S.cloud ? r.src : r.dataUrl; type = /^video\//.test(r.type) ? "video" : "image"; } catch (e) { return say(e.message, "err"); } }
       else if (okUrl(d.url)) { src = d.url.trim(); type = /\.(mp4|webm|mov)(\?|$)/i.test(src) ? "video" : "image"; }
       else return say("Sube un archivo o pega un enlace https válido.", "err");
       const list = S.portfolio().concat([{ id: "p" + Date.now(), type, title: d.title.trim(), tag: d.tag, src }]);

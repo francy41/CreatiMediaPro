@@ -15,5 +15,11 @@ window.CMP_CONFIG = {
   // navegador de cada visitante (localStorage). Sirve para ver el flujo, pero no
   // es un sistema real de cuentas ni de cobro. Para producción hay que sustituir
   // el almacén (js/store.js) por GHL (contactos, membresías, pagos).
-  DEMO_MODE: true
+  DEMO_MODE: false,
+
+  // Servidor real (Supabase). La clave "publishable" es pública por diseño: la seguridad
+  // la dan las reglas (RLS) de la base de datos. NUNCA pongas aquí la clave service_role.
+  // Si SUPABASE_URL queda vacío, la web vuelve al modo demostración (localStorage).
+  SUPABASE_URL: "https://pfxshedtwcnjlnnosaqy.supabase.co",
+  SUPABASE_KEY: "sb_publishable_Pcvw6nf7UnBD9lCL7J0igQ_Q7LGoWpb"
 };
