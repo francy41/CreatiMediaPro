@@ -2,7 +2,7 @@
 :root,[data-theme="dark"]{
   --bg:#0d0540;--g1:rgba(106,60,240,.35);--g2:rgba(255,61,139,.28);--g3:rgba(255,194,26,.16);
   --card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);
-  --txt:#f6f1ff;--mut:#a79bc7;--accent:#ffc21a;--ok:#4ade80;
+  --txt:#ffffff;--mut:#d3c8f7;--accent:#ffc21a;--ok:#4ade80;
   --nav:rgba(13,5,64,.78);--field:rgba(0,0,0,.35);--pop:#1a0a5e;--pbody:rgba(16,6,70,.9);--ptxt:#f6f1ff;--pmut:#b4a8d3;
   --hover:rgba(255,255,255,.07);--shadow:0 20px 60px rgba(0,0,0,.45);--toast:#2a1189;
   --gt1:#ff3d8b;--gt2:#ffc21a;--gridop:.5;
@@ -644,3 +644,8 @@ h1,h2,h3,.ph h2,.s h2,.shop-h{color:var(--head)}
 .nav h1,.nav h2,.nav h3{color:inherit}
 .poster h3.big{color:#1a0a5e}
 .nav .logo,[data-theme="light"] .nav .logo{color:#fff}.nav .logo b{color:#ffc21a}.nav .logo i{color:#ff7ab5}
+
+/* identidad única: violeta de marca + blanco, amarillo y rosa en todo el sistema */
+:root,[data-theme="dark"]{--head:#ffffff;--pmut:#d3c8f7}
+[data-action="theme"],[data-action="theme-set"]{display:none!important}
+a:not(.btn):not(.logo):hover{color:#ffc21a}

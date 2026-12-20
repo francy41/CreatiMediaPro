@@ -92,7 +92,7 @@
   const theme = () => document.documentElement.dataset.theme || "light";
   const themeIcon = () => (theme() === "dark" ? "☀️" : "🌙");
   function setTheme(t) {
-    document.documentElement.dataset.theme = t;
+    t = "dark"; document.documentElement.dataset.theme = t;
     try { localStorage.setItem("cmp.theme", t); } catch (e) {}
     document.querySelectorAll("[data-action=theme]").forEach((b) => { b.textContent = themeIcon(); b.setAttribute("aria-label", t === "dark" ? "Activar modo claro" : "Activar modo oscuro"); });
   }
