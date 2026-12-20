@@ -102,6 +102,7 @@
       ${logoHtml()}
       <nav class="menu"><a href="#/servicios">Servicios</a><a href="#/packs">Packs</a><a href="#/proceso">Cómo funciona</a><a href="#/contacto">Contacto</a></nav>
       <div class="nav-cta">
+        <a class="icon-btn cartbtn" href="#/carrito" aria-label="Carrito">🛒${cartGet().length ? `<i class="cbadge">${cartGet().length}</i>` : ""}</a>
         <button class="icon-btn" data-action="theme" aria-label="${theme() === "dark" ? "Activar modo claro" : "Activar modo oscuro"}" title="Cambiar tema">${themeIcon()}</button>
         ${user
         ? `<a class="btn sm" href="${S.isStaff(user) ? "#/admin" : "#/panel"}">${S.isStaff(user) ? "Back office" : "Mi panel"}</a><button class="btn sm ghost" data-action="logout">Salir</button>`
@@ -582,6 +583,48 @@
     return `<dl class="paydl">${i.holder ? `<dt>Titular</dt><dd>${esc(i.holder)}</dd>` : ""}${i.bank ? `<dt>Banco</dt><dd>${esc(i.bank)}</dd>` : ""}${i.iban ? `<dt>IBAN</dt><dd><code>${esc(i.iban)}</code></dd>` : ""}${ref ? `<dt>Concepto</dt><dd><code>${esc(ref)}</code></dd>` : ""}</dl>${i.note ? `<p class="muted">${esc(i.note)}</p>` : ""}`;
   };
 
+  /* ---------- carrito ---------- */
+  const cartGet = () => { try { return JSON.parse(localStorage.getItem("cmp.cart") || "[]").filter((i) => getProduct(i.id)); } catch (e) { return []; } };
+  const cartSet = (c) => { try { localStorage.setItem("cmp.cart", JSON.stringify(c)); } catch (e) {} };
+  let cartDone = null;
+  const cartLine = (i) => { const p = getProduct(i.id), t = p.tiers.find((x) => x.id === i.tier) || p.tiers[0]; return { p, t, i }; };
+  function cartPage(user) {
+    if (cartDone) {
+      const d = cartDone;
+      return `<section class="s"><div class="wrap narrow"><div class="card fdone"><div class="big-ok">✅</div><h2>${d.method === "transferencia" ? "¡Pedidos creados! Falta tu transferencia" : d.method === "consultar" ? "¡Pedidos creados! Te indicamos cómo pagar" : "¡Pedidos reservados!"}</h2>
+        <p class="muted">${d.refs.map((r) => `<code>${esc(r)}</code>`).join(" · ")} · Total <b>${money(d.total)}</b></p>
+        ${d.method === "transferencia" ? `<div class="paybox"><h3>🏦 Datos para la transferencia</h3>${payInfoHtml(d.refs.join(" "))}<p class="muted">Haz una sola transferencia por el total e indica las referencias. Después escríbenos por el chat con el justificante.</p></div>` : ""}
+        ${d.method === "consultar" ? "<p>Os hemos enviado un mensaje preguntando por el mejor método de pago. Te responderemos por el chat.</p>" : ""}
+        ${d.method === "pasarela" ? "<p>Tus pedidos quedan <b>reservados</b>. El pago online estará disponible muy pronto; escríbenos por el chat y te indicamos cómo pagar.</p>" : ""}
+        <div class="row" style="justify-content:center;margin-top:18px"><a class="btn" href="#/panel/servicios">Ver mis pedidos</a><a class="btn ghost" href="#/servicios">Seguir comprando</a></div></div></div></section>`;
+    }
+    const items = cartGet().map(cartLine);
+    if (!items.length) return `<section class="s"><div class="wrap narrow"><div class="empty"><div style="font-size:2.4rem">🛒</div><h2>Tu carrito está vacío</h2><p>Añade servicios y págalos todos juntos.</p><a class="btn" href="#/servicios">Ver servicios</a></div></div></section>`;
+    const once = items.filter((x) => x.t.per !== "mes").reduce((t, x) => t + x.t.price, 0), monthly = items.filter((x) => x.t.per === "mes").reduce((t, x) => t + x.t.price, 0);
+    const pay = user && !S.isStaff(user)
+      ? `<div class="methods"><button class="method" data-action="cart-transfer"><b>🏦 Transferencia</b><small>Una transferencia por el total</small></button><button class="method" data-action="cart-ask"><b>❓ Dime cómo pagar</b><small>Te lo explicamos por el chat</small></button><button class="method" data-action="cart-buy"><b>💳 Pagar online</b><small>Reserva ahora, pago online muy pronto</small></button></div>`
+      : user ? '<p class="muted">Las cuentas del equipo no pueden comprar. Usa una cuenta de cliente.</p>'
+      : `<p class="muted">Para terminar la compra necesitas una cuenta (tu carrito se conserva).</p><div class="row"><a class="btn" data-action="cart-auth" data-mode="registro" href="#/registro">Crear cuenta</a><a class="btn ghost" data-action="cart-auth" data-mode="login" href="#/login">Ya tengo cuenta</a></div>`;
+    return `<section class="s"><div class="wrap narrow"><h1 style="font-size:2rem">🛒 Tu carrito</h1>
+      <div class="card">${items.map((x, n) => `<div class="tr2 cartrow"><span><b>${esc(x.p.item.title)}</b><br><small>${esc(x.t.title)}${x.i.brief ? " · " + esc(x.i.brief.slice(0, 80)) : ""}</small></span><span class="row"><b>${money(x.t.price)}${x.t.per === "mes" ? "/mes" : ""}</b><button class="btn sm ghost" data-action="cart-rm" data-n="${n}" aria-label="Quitar">✕</button></span></div>`).join("")}
+        <div class="tr2" style="margin-top:8px"><span><b>Total</b>${monthly ? '<br><small>Las suscripciones se cobran cada mes</small>' : ""}</span><b style="font-size:1.3rem">${money(once + monthly)}</b></div></div>
+      <div class="card f" style="margin-top:16px"><label>Cuéntanos tu idea para estos pedidos (opcional)<textarea data-flow="cartnote" rows="3" maxlength="800" placeholder="Nombre de tu negocio, estilo, referencias…">${esc(sessionStorage.getItem("cmp.cartnote") || "")}</textarea></label></div>
+      <h3 style="margin-top:20px">Cómo quieres continuar</h3>${pay}<p style="margin-top:16px"><a href="#/servicios">← Seguir comprando</a></p></div></section>`;
+  }
+  function cartCheckout(method) {
+    const user = S.user(), items = cartGet().map(cartLine); if (!user || !items.length || S.isStaff(user)) return;
+    const note = (sessionStorage.getItem("cmp.cartnote") || "").slice(0, 800), refs = []; let total = 0;
+    items.forEach((x) => {
+      const title = `${x.p.item.title} — ${x.t.title}`, brief = [x.i.brief, note].filter(Boolean).join("\n").slice(0, 1800);
+      const o = S.createOrder(user.id, { kind: "service", refId: x.p.item.id, refTitle: x.p.item.title, title, price: x.t.price, brief, payMethod: method, payStatus: "pendiente", recurring: x.t.per === "mes" });
+      notify("pedido", { email: user.email, phone: user.phone, first_name: user.name, order_id: o.id, item: title, price: x.t.price, brief, pay_method: method });
+      refs.push(refOf(o)); total += x.t.price;
+    });
+    if (method === "consultar") S.sendMessage(user.id, `Acabo de pedir ${items.length} servicios (${refs.join(", ")}) por ${money(total)}. ¿Qué métodos de pago aceptáis y cómo puedo pagar?`, C.DEMO_MODE);
+    cartDone = { method, refs, total }; cartSet([]); try { sessionStorage.removeItem("cmp.cartnote"); } catch (e) {}
+    route();
+  }
+
   function productView(id, user) {
     const prod = getProduct(id); if (!prod) return null;
     initFlow(prod);
@@ -606,7 +649,7 @@
           <div class="th"><b>${esc(t.title)}</b><span class="tp">${price(t)}</span></div>
           <p>${esc(t.desc || "")}</p><ul>${(t.includes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
           <span class="tsel">${t.id === flow.tier ? "✓ Seleccionada" : "Elegir esta opción"}</span></button>`).join("")}</div>
-        <div class="fnav"><span class="muted">${it.delivery ? "⏱ Entrega: " + esc(it.delivery) : ""}</span><button class="btn lg" data-action="f-next">Continuar →</button></div>`;
+        <div class="fnav"><span class="muted">${it.delivery ? "⏱ Entrega: " + esc(it.delivery) : ""}</span><span class="row"><button class="btn lg ghost" data-action="cart-add">🛒 Añadir al carrito</button><button class="btn lg" data-action="f-next">Comprar solo esto →</button></span></div>`;
     } else if (step === 2) {
       main = `<h2 class="fh">Cuéntanos tu idea</h2><div class="card f">
         <label>¿Qué necesitas? (nombre del proyecto, estilo, referencias…)<textarea data-flow="brief" rows="6" maxlength="1500" placeholder="Ej.: Flyer para la fiesta del sábado en Discoteca Misón, estilo neón, con el logo y la hora…">${esc(flow.brief)}</textarea></label>
@@ -677,6 +720,7 @@
     const user = S.user();
     let html;
     if (a !== "producto") flow = null;
+    if (a !== "carrito") cartDone = null;
     if (a === "producto") {
       const v = productView(b, user);
       if (!v) { go(""); return; }
@@ -691,6 +735,8 @@
       go(""); return;
     } else if (a === "afiliados") {
       html = nav(user) + affiliatesPage(user) + footer();
+    } else if (a === "carrito") {
+      html = nav(user) + cartPage(user) + footer();
     } else if (a === "revendedores") {
       html = nav(user) + resellersPage(user) + footer();
     } else if (a === "panel") {
@@ -738,6 +784,10 @@
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
+    else if (act === "cart-add") { if (!flow) return; const c = cartGet(); c.push({ id: flow.id, tier: flow.tier, brief: (flow.brief || "").trim().slice(0, 300) }); cartSet(c); toast("Añadido al carrito 🛒"); flow = null; saveFlow(); go("carrito"); }
+    else if (act === "cart-rm") { const c = cartGet(); c.splice(Number(t.dataset.n), 1); cartSet(c); route(true); }
+    else if (act === "cart-auth") { try { sessionStorage.setItem("cmp.next", "carrito"); } catch (e) {} }
+    else if (/^cart-(transfer|ask|buy)$/.test(act)) cartCheckout(act === "cart-transfer" ? "transferencia" : act === "cart-ask" ? "consultar" : "pasarela");
     else if (act.startsWith("f-")) flowAction(act, t);
     else if (act === "lesson") { const u = S.user(); if (u) { S.toggleLesson(u.id, t.dataset.course, t.dataset.lesson); route(true); } }
     else if (act === "cancel-call") { S.cancelCall(t.dataset.id); route(true); }
@@ -821,7 +871,7 @@
     } finally { btn.disabled = false; }
   });
 
-  document.addEventListener("input", (e) => { const t = e.target; if (flow && t.dataset && t.dataset.flow) { flow[t.dataset.flow] = t.value; saveFlow(); } });
+  document.addEventListener("input", (e) => { const t = e.target; if (t.dataset && t.dataset.flow === "cartnote") { try { sessionStorage.setItem("cmp.cartnote", t.value); } catch (x) {} return; } if (flow && t.dataset && t.dataset.flow) { flow[t.dataset.flow] = t.value; saveFlow(); } });
   document.addEventListener("pointermove", (e) => {
     const p = e.target.closest && e.target.closest(".poster"); if (!p || e.pointerType === "touch") return;
     const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
