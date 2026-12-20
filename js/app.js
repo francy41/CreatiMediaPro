@@ -229,40 +229,135 @@
     </div>`;
   }
 
-  function panel(tab, user) {
+
+  const dayLabel = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" });
+  const timeLabel = (t) => new Date(t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  function slotDays(n) {
+    const out = [], d = new Date(); d.setHours(12, 0, 0, 0);
+    while (out.length < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 === 0) continue; out.push(d.toISOString().slice(0, 10)); }
+    return out;
+  }
+  const SLOTS = ["10:00", "12:00", "16:00", "18:00"];
+  const courseStat = (userId, c) => { const done = (S.progress(userId)[c.id] || []).filter((id) => c.lessons.some((l) => l.id === id)).length; return { done, total: c.lessons.length, pct: Math.round((done / c.lessons.length) * 100) }; };
+  const demoNote = (t) => (C.DEMO_MODE ? `<div class="demo-note">${t}</div>` : "");
+  const exNote = () => (C.DEMO_MODE ? `<div class="demo-note">Contenido de ejemplo: lo sustituiremos por vuestros cursos y novedades.</div>` : "");
+
+  const fileRow = (o) => `<div class="file reveal"><span class="ic">📁</span><div><b>${esc(o.title)}</b><br><small>Entregado ${fdate(o.updatedAt)}</small></div>
+    <button class="btn sm" data-action="download" data-order="${esc(o.id)}">Descargar</button></div>`;
+  const newsCard = (n) => `<article class="news reveal"><div class="nh"><span class="tagc">${esc(n.tag)}</span><small>${fdate(n.date)}</small></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
+  const courseCard = (c, userId) => { const st = courseStat(userId, c); return `
+    <a class="course reveal" href="#/panel/formacion/${c.id}" style="--c1:${c.c1};--c2:${c.c2}">
+      <div class="cv"><span>${esc(c.level)}</span><b>🎓</b></div>
+      <div class="cb"><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p>
+        <div class="pbar"><i style="width:${st.pct}%"></i></div><small>${st.done}/${st.total} clases · ${st.pct}%</small></div></a>`; };
+
+  function panel(tab, sub, user) {
+    if (tab === "mensajes") S.markRead(user.id);
     const orders = S.orders(user.id);
     const ready = orders.filter((o) => o.status === "listo");
     const active = orders.filter((o) => o.status !== "listo");
-    const sub = orders.find((o) => o.kind === "pack");
-    const tabs = [["resumen", "🏠", "Resumen"], ["pedidos", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["tienda", "🛍️", "Tienda"]];
+    const subOrder = orders.find((o) => o.kind === "pack");
+    const unread = S.unread(user.id);
+    const today = new Date().toISOString().slice(0, 10);
+    const calls = S.calls(user.id);
+    const upcoming = calls.filter((c) => c.status === "solicitada" && c.date >= today);
+    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["cuenta", "⚙️", "Mi cuenta"]];
     let body = "";
-    if (tab === "pedidos") {
-      body = `<div class="ph"><div><h2>Mis servicios</h2><p>Todo lo que has comprado y su estado.</p></div></div>
-        <div class="list">${orders.length ? orders.map((o) => orderCard(o, true)).join("") : `<div class="empty">Aún no has comprado nada.<br><a class="btn sm" href="#/panel/tienda">Ir a la tienda</a></div>`}</div>`;
+
+    if (tab === "servicios") {
+      const f = sub === "pendientes" ? "pendientes" : sub === "entregados" ? "entregados" : "todos";
+      const list = f === "pendientes" ? active : f === "entregados" ? ready : orders;
+      const chip = (k, l, n) => `<a class="chip-f ${f === k ? "on" : ""}" href="#/panel/servicios${k === "todos" ? "" : "/" + k}">${l} <b>${n}</b></a>`;
+      body = `<div class="ph"><div><h2>Mis servicios</h2><p>Todo lo que has contratado y en qué punto está.</p></div><a class="btn sm" href="#/panel/tienda">+ Contratar más</a></div>
+        <div class="chips-f">${chip("todos", "Todos", orders.length)}${chip("pendientes", "Pendientes de entrega", active.length)}${chip("entregados", "Entregados", ready.length)}</div>
+        <div class="list">${list.length ? list.map((o) => orderCard(o, true)).join("") : `<div class="empty">No hay servicios en esta lista.<br><a class="btn sm" href="#/panel/tienda">Ir a la tienda</a></div>`}</div>`;
     } else if (tab === "descargas") {
       body = `<div class="ph"><div><h2>Descargas</h2><p>Tus archivos finales, listos para usar.</p></div></div>
-        <div class="list">${ready.length ? ready.map((o) => `<div class="file reveal"><span class="ic">📁</span><div><b>${esc(o.title)}</b><br><small>Entregado ${fdate(o.updatedAt)}</small></div>
-          <button class="btn sm" data-action="download" data-order="${esc(o.id)}">Descargar</button></div>`).join("")
-          : `<div class="empty">Todavía no tienes archivos listos.<br>Cuando un pedido pase a <b>Listo</b>, aparecerá aquí.</div>`}</div>`;
+        <div class="list">${ready.length ? ready.map(fileRow).join("") : `<div class="empty">Todavía no tienes archivos listos.<br>Cuando un pedido pase a <b>Listo</b>, aparecerá aquí.</div>`}</div>`;
+    } else if (tab === "mensajes") {
+      const msgs = S.messages(user.id);
+      body = `<div class="ph"><div><h2>Mensajes</h2><p>Habla directamente con nuestro equipo.</p></div><a class="btn sm ghost" href="#/panel/llamadas">📞 Agendar llamada</a></div>
+        ${demoNote(C.WEBHOOK_URL ? "Modo demostración: la conversación se guarda en este navegador." : "Modo demostración: la conversación se guarda solo en este navegador y el equipo aún no la recibe (falta conectar GHL).")}
+        <div class="chat"><div class="chat-log" id="chatlog">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === "client" ? "me" : "team"}"><small>${m.from === "client" ? "Tú" : "CreatiMediaPro"} · ${timeLabel(m.ts)}</small><p>${esc(m.text)}</p></div>`).join("") : `<div class="empty">Aún no hay mensajes. Escríbenos cuando quieras.</div>`}</div>
+        <form class="chat-in" data-form="message" novalidate><input name="text" placeholder="Escribe tu mensaje…" autocomplete="off" maxlength="800"><button class="btn sm" type="submit">Enviar</button><div class="msg"></div></form></div>`;
+    } else if (tab === "llamadas") {
+      const past = calls.filter((c) => !(c.status === "solicitada" && c.date >= today));
+      body = `<div class="ph"><div><h2>Llamadas</h2><p>Reserva una llamada con nuestro equipo.</p></div></div>
+        ${demoNote("Horarios de ejemplo. Con GHL conectado se mostrará la disponibilidad real del calendario.")}
+        <div class="two"><form class="f card" data-form="call" novalidate>
+          <h3>Solicitar llamada</h3>
+          <label>Día<select name="date">${slotDays(10).map((d) => `<option value="${d}">${esc(dayLabel(d))}</option>`).join("")}</select></label>
+          <label>Hora<select name="time">${SLOTS.map((t) => `<option>${t}</option>`).join("")}</select></label>
+          <label>Tema<select name="topic"><option>Estado de un pedido</option><option>Nuevo proyecto</option><option>Packs mensuales</option><option>Otro</option></select></label>
+          <label>Notas (opcional)<textarea name="notes" rows="3" maxlength="400"></textarea></label>
+          <button class="btn" type="submit">Solicitar llamada</button><div class="msg" role="status"></div></form>
+          <div><h3 class="shop-h" style="margin-top:0">Próximas</h3><div class="list">${upcoming.length ? upcoming.map((c) => `<div class="order"><div class="top"><div><h3>📞 ${esc(dayLabel(c.date))} · ${esc(c.time)}</h3><small>${esc(c.topic)}</small></div><span class="badge produccion">Solicitada</span></div>
+              <small>Te confirmaremos la hora por mensaje o email.</small><div class="row"><button class="btn sm ghost" data-action="cancel-call" data-id="${esc(c.id)}">Cancelar</button></div></div>`).join("") : `<div class="empty">No tienes llamadas pendientes.</div>`}</div>
+          ${past.length ? `<h3 class="shop-h">Historial</h3><div class="list">${past.map((c) => `<div class="file"><span class="ic">📞</span><div><b>${esc(dayLabel(c.date))} · ${esc(c.time)}</b><br><small>${esc(c.topic)} · ${c.status === "cancelada" ? "Cancelada" : "Realizada"}</small></div></div>`).join("")}</div>` : ""}</div></div>`;
     } else if (tab === "tienda") {
-      body = `<div class="ph"><div><h2>Tienda</h2><p>Compra servicios sueltos o suscríbete a un pack.</p></div></div>
+      body = `<div class="ph"><div><h2>Tienda</h2><p>Contrata servicios sueltos o suscríbete a un pack.</p></div></div>
         <h3 class="shop-h">Servicios</h3><div class="posters tight">${D.services.map((s) => poster(s)).join("")}</div>
         <h3 class="shop-h">Packs mensuales</h3><div class="packs">${D.packs.map(packCard).join("")}</div>`;
+    } else if (tab === "formacion") {
+      const course = D.courses.find((c) => c.id === sub);
+      if (course) {
+        const st = courseStat(user.id, course), done = S.progress(user.id)[course.id] || [];
+        body = `<div class="ph"><div><a class="back" href="#/panel/formacion">← Formación</a><h2>${esc(course.title)}</h2><p>${esc(course.desc)}</p></div></div>
+          ${exNote()}
+          <div class="card"><div class="pbar big"><i style="width:${st.pct}%"></i></div><small style="color:var(--mut)">${st.done} de ${st.total} clases completadas · ${st.pct}%</small></div>
+          <div class="list" style="margin-top:16px">${course.lessons.map((l, i) => `<div class="lesson ${done.includes(l.id) ? "ok" : ""}"><button class="tick" data-action="lesson" data-course="${course.id}" data-lesson="${l.id}" aria-label="Marcar como completada">${done.includes(l.id) ? "✓" : i + 1}</button>
+            <div><b>${esc(l.t)}</b><br><small>${esc(l.s)} · ${l.m} min</small></div></div>`).join("")}</div>`;
+      } else {
+        body = `<div class="ph"><div><h2>Formación</h2><p>Cursos para vender más y hacer crecer tu negocio.</p></div></div>${exNote()}
+          <div class="courses">${D.courses.map((c) => courseCard(c, user.id)).join("")}</div>
+          <p style="color:var(--mut);margin-top:22px">Iremos añadiendo nuevos cursos y formaciones. Los verás aquí y en Novedades.</p>`;
+      }
+    } else if (tab === "novedades") {
+      body = `<div class="ph"><div><h2>Novedades</h2><p>Lo último de CreatiMediaPro.</p></div></div>${exNote()}
+        <div class="list">${D.news.map(newsCard).join("")}</div>`;
+    } else if (tab === "pagos") {
+      const total = orders.reduce((a, o) => a + o.price, 0);
+      body = `<div class="ph"><div><h2>Pagos</h2><p>Importes de tus pedidos y facturas.</p></div></div>
+        <div class="stats"><div class="stat"><b>${money(total)}</b><span>Total contratado</span></div><div class="stat"><b>${money(total)}</b><span>Pendiente de pago</span></div><div class="stat"><b>${money(0)}</b><span>Pagado</span></div></div>
+        <div class="card" style="margin-bottom:20px"><h3>💳 Pasarela de pago · próximamente</h3><p style="color:var(--mut);margin-top:6px">Aquí podrás pagar tus pedidos y packs y descargar tus facturas. Mientras tanto, te indicaremos cómo pagar por mensaje cuando tu pedido esté confirmado.</p><div class="row" style="margin-top:14px"><button class="btn" disabled>Pagar (próximamente)</button><a class="btn ghost" href="#/panel/mensajes">Preguntar por el pago</a></div></div>
+        <div class="tbl"><div class="tr th"><span>Pedido</span><span>Fecha</span><span>Importe</span><span>Estado</span></div>
+          ${orders.length ? orders.map((o) => `<div class="tr"><span>${esc(o.title)}</span><span>${fdate(o.createdAt)}</span><span>${money(o.price)}${o.kind === "pack" ? "/mes" : ""}</span><span><b class="badge recibido">Pendiente</b></span></div>`).join("") : `<div class="tr"><span style="grid-column:1/-1;color:var(--mut)">Aún no hay pedidos.</span></div>`}</div>`;
+    } else if (tab === "cuenta") {
+      body = `<div class="ph"><div><h2>Mi cuenta</h2><p>Tus datos y preferencias.</p></div></div>
+        <div class="two"><form class="f card" data-form="profile" novalidate><h3>Datos personales</h3>
+          <label>Nombre<input name="name" value="${esc(user.name)}" required></label>
+          <label>Email<input value="${esc(user.email)}" disabled></label>
+          <label>Teléfono / WhatsApp<input name="phone" type="tel" value="${esc(user.phone)}" required></label>
+          <button class="btn" type="submit">Guardar cambios</button><div class="msg" role="status"></div></form>
+          <div class="card"><h3>Preferencias</h3><p style="color:var(--mut);margin:6px 0 14px">Elige el aspecto de la web.</p>
+            <div class="row"><button class="btn ghost" data-action="theme-set" data-theme="light">☀️ Claro</button><button class="btn ghost" data-action="theme-set" data-theme="dark">🌙 Oscuro</button></div>
+            <hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><button class="btn ghost" data-action="logout">Cerrar sesión</button></div></div>`;
     } else {
-      body = `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>Este es el resumen de tu cuenta.</p></div><a class="btn sm" href="#/panel/tienda">+ Nuevo pedido</a></div>
+      const nextCall = upcoming[0], c0 = D.courses[0], st0 = courseStat(user.id, c0);
+      body = `<div class="ph"><div><h2>Hola, ${esc(user.name.split(" ")[0])} 👋</h2><p>Aquí tienes todo bajo control.</p></div><a class="btn sm" href="#/panel/tienda">+ Nuevo pedido</a></div>
         <div class="stats">
-          <div class="stat"><b>${active.length}</b><span>Pedidos en curso</span></div>
-          <div class="stat"><b>${ready.length}</b><span>Listos para descargar</span></div>
-          <div class="stat"><b>${orders.length}</b><span>Servicios comprados</span></div>
-          <div class="stat"><b>${sub ? esc(sub.refTitle || "Activo") : "—"}</b><span>Suscripción</span></div>
+          <a class="stat link" href="#/panel/servicios/pendientes"><b>${active.length}</b><span>Pendientes de entrega</span></a>
+          <a class="stat link" href="#/panel/servicios/entregados"><b>${ready.length}</b><span>Entregados</span></a>
+          <a class="stat link" href="#/panel/mensajes"><b>${unread}</b><span>Mensajes sin leer</span></a>
+          <a class="stat link" href="#/panel/llamadas"><b>${nextCall ? esc(dayLabel(nextCall.date)) : "—"}</b><span>${nextCall ? "Próxima llamada · " + esc(nextCall.time) : "Próxima llamada"}</span></a>
         </div>
-        ${sub ? `<div class="sub-box"><div><b>Pack ${esc(sub.refTitle)} activo</b><br><small>Desde ${fdate(sub.createdAt)} · ${money(sub.price)}/mes</small></div><a class="btn sm ghost" href="#/panel/pedidos">Ver detalle</a></div>` : ""}
-        <h3 class="shop-h">Últimos pedidos</h3>
-        <div class="list">${orders.length ? orders.slice(0, 3).map((o) => orderCard(o, false)).join("") : `<div class="empty">Aún no tienes pedidos.<br><a class="btn sm" href="#/panel/tienda">Explorar la tienda</a></div>`}</div>`;
+        <div class="quick">
+          <a class="qa reveal" href="#/panel/mensajes"><span>💬</span><div><b>Escribir al equipo</b><small>Mensaje directo</small></div></a>
+          <a class="qa reveal" href="#/panel/llamadas"><span>📞</span><div><b>Agendar una llamada</b><small>Elige día y hora</small></div></a>
+          <a class="qa reveal" href="#/panel/tienda"><span>🛍️</span><div><b>Contratar más servicios</b><small>Servicios y packs</small></div></a>
+        </div>
+        ${subOrder ? `<div class="sub-box"><div><b>Pack ${esc(subOrder.refTitle)} activo</b><br><small>Desde ${fdate(subOrder.createdAt)} · ${money(subOrder.price)}/mes</small></div><a class="btn sm ghost" href="#/panel/servicios">Ver detalle</a></div>` : ""}
+        <h3 class="shop-h">Pendientes de entrega</h3>
+        <div class="list">${active.length ? active.slice(0, 3).map((o) => orderCard(o, false)).join("") : `<div class="empty">No tienes nada pendiente.${orders.length ? " 🎉" : `<br><a class="btn sm" href="#/panel/tienda">Explorar la tienda</a>`}</div>`}</div>
+        ${ready.length ? `<h3 class="shop-h">Entregados recientemente</h3><div class="list">${ready.slice(0, 3).map(fileRow).join("")}</div>` : ""}
+        <div class="two" style="margin-top:8px">
+          <div><h3 class="shop-h">Sigue aprendiendo</h3>${courseCard(c0, user.id)}</div>
+          <div><h3 class="shop-h">Novedades</h3><div class="list">${D.news.slice(0, 2).map(newsCard).join("")}</div></div>
+        </div>`;
     }
     return `<div class="wrap panel">
       <aside class="side"><div class="who"><b>${esc(user.name)}</b><span>${esc(user.email)}</span></div>
-        ${tabs.map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}</a>`).join("")}</aside>
+        ${tabs.map(([k, ic, l]) => `<a href="#/panel${k === "resumen" ? "" : "/" + k}" class="${tab === k ? "on" : ""}">${ic} ${l}${k === "mensajes" && unread ? `<span class="cnt">${unread}</span>` : ""}</a>`).join("")}</aside>
       <main>${body}</main></div>`;
   }
 
@@ -297,13 +392,13 @@
 
   /* ---------- router ---------- */
   const ANCHORS = ["servicios", "packs", "proceso", "faq", "contacto"];
-  function route() {
-    const [a, b] = (location.hash || "#/").replace(/^#\/?/, "").split("/");
+  function route(keep) {
+    const [a, b, c] = (location.hash || "#/").replace(/^#\/?/, "").split("/");
     const user = S.user();
     let html;
     if (a === "panel") {
       if (!user) { go("login"); return; }
-      html = nav(user) + panel(b || "resumen", user);
+      html = nav(user) + panel(b === "pedidos" ? "servicios" : (b || "resumen"), c, user);
     } else if (a === "login" || a === "registro") {
       if (user) { go("panel"); return; }
       html = nav(user) + authView(a) + footer();
@@ -311,9 +406,10 @@
       html = nav(user) + home() + footer();
     }
     $app.innerHTML = html;
-    window.scrollTo(0, 0);
+    if (!keep) window.scrollTo(0, 0);
     if (ANCHORS.includes(a)) { const el = document.getElementById(a); if (el) el.scrollIntoView(); }
     observe();
+    const log = document.getElementById("chatlog"); if (log) log.scrollTop = log.scrollHeight;
   }
   let io;
   function observe() {
@@ -334,6 +430,9 @@
     else if (act === "logout") { S.logout(); go(""); route(); }
     else if (act === "advance") { S.advance(t.dataset.order); route(); }
     else if (act === "download") download(t.dataset.order);
+    else if (act === "theme-set") setTheme(t.dataset.theme);
+    else if (act === "lesson") { const u = S.user(); if (u) { S.toggleLesson(u.id, t.dataset.course, t.dataset.lesson); route(true); } }
+    else if (act === "cancel-call") { S.cancelCall(t.dataset.id); route(true); }
   });
 
   document.addEventListener("submit", async (e) => {
@@ -365,13 +464,27 @@
         const r = await S.login(d);
         if (!r.ok) return say(r.error, "err");
         go("panel"); route();
+      } else if (kind === "message") {
+        const user = S.user(); const text = (d.text || "").trim(); if (!user || !text) return;
+        S.sendMessage(user.id, text, C.DEMO_MODE);
+        notify("mensaje", { email: user.email, phone: user.phone, first_name: user.name, message: text });
+        route(true); const inp = document.querySelector("[data-form=message] input"); inp && inp.focus();
+      } else if (kind === "call") {
+        const user = S.user(); if (!user) return;
+        S.requestCall(user.id, { date: d.date, time: d.time, topic: d.topic, notes: (d.notes || "").trim() });
+        notify("llamada", { email: user.email, phone: user.phone, first_name: user.name, date: d.date, time: d.time, topic: d.topic, notes: d.notes });
+        toast("Llamada solicitada 📞"); route(true);
+      } else if (kind === "profile") {
+        const user = S.user(); if (!user) return;
+        if (!(d.name || "").trim() || !(d.phone || "").trim()) return say("Completa nombre y teléfono.", "err");
+        S.updateUser(user.id, d); toast("Datos guardados ✅"); route(true);
       } else if (kind === "order") {
         const user = S.user(); if (!user) { closeModal(); return go("login"); }
         const isPack = f.dataset.kind === "pack", item = isPack ? pack(f.dataset.id) : svc(f.dataset.id);
         const o = S.createOrder(user.id, { kind: isPack ? "pack" : "service", refId: item.id, refTitle: item.title,
           title: (isPack ? "Pack " : "") + item.title + (isPack ? " (mensual)" : ""), price: item.price, brief: (d.brief || "").trim().slice(0, 600) });
         notify("pedido", { email: user.email, phone: user.phone, first_name: user.name, order_id: o.id, item: o.title, price: o.price, brief: o.brief });
-        closeModal(); toast("Pedido creado ✅"); go("panel/pedidos"); route();
+        closeModal(); toast("Pedido creado ✅"); go("panel/servicios"); route();
       }
     } finally { btn.disabled = false; }
   });

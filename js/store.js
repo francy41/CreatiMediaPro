@@ -4,7 +4,7 @@
    (contactos, membresías/portal de cliente, pagos) manteniendo la misma interfaz. */
 (function () {
   const KEY = "cmp.v1";
-  let db = { users: [], orders: [], session: null };
+  let db = { users: [], orders: [], session: null, messages: [], calls: [], progress: {} };
   try { db = Object.assign(db, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
   const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -27,7 +27,9 @@
       if (db.users.some((u) => u.email === email)) return { ok: false, error: "Ya existe una cuenta con ese email." };
       const salt = uid();
       const u = { id: uid(), name: name.trim(), email, phone: phone.trim(), salt, pass: await hash(password, salt), createdAt: Date.now() };
-      db.users.push(u); db.session = u.id; save();
+      db.users.push(u); db.session = u.id;
+      db.messages.push({ id: uid(), userId: u.id, from: "team", text: "¡Bienvenido a CreatiMediaPro! Escríbenos aquí cualquier duda sobre tus pedidos. (Mensaje automático)", ts: Date.now(), read: false });
+      save();
       return { ok: true, user: u };
     },
     async login({ email, password }) {
@@ -50,7 +52,31 @@
       if (i < STATUS.length - 1) { o.status = STATUS[i + 1]; o.updatedAt = Date.now(); save(); }
       return o;
     },
-    order(id) { return db.orders.find((x) => x.id === id) || null; }
+    order(id) { return db.orders.find((x) => x.id === id) || null; },
+    /* ---- mensajes ---- */
+    messages(userId) { return db.messages.filter((m) => m.userId === userId).sort((a, b) => a.ts - b.ts); },
+    unread(userId) { return db.messages.filter((m) => m.userId === userId && m.from === "team" && !m.read).length; },
+    markRead(userId) { let ch = false; db.messages.forEach((m) => { if (m.userId === userId && m.from === "team" && !m.read) { m.read = true; ch = true; } }); if (ch) save(); },
+    sendMessage(userId, text, demoReply) {
+      db.messages.push({ id: uid(), userId, from: "client", text, ts: Date.now(), read: true });
+      const lastTeam = db.messages.filter((m) => m.userId === userId && m.from === "team").pop();
+      if (demoReply && (!lastTeam || Date.now() - lastTeam.ts > 5 * 60000)) {
+        db.messages.push({ id: uid(), userId, from: "team", text: "Hemos recibido tu mensaje y te responderemos lo antes posible. (Respuesta automática)", ts: Date.now() + 1, read: true });
+      }
+      save();
+    },
+    /* ---- llamadas ---- */
+    calls(userId) { return db.calls.filter((c) => c.userId === userId).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); },
+    requestCall(userId, c) { const call = Object.assign({ id: uid(), userId, status: "solicitada", createdAt: Date.now() }, c); db.calls.push(call); save(); return call; },
+    cancelCall(id) { const c = db.calls.find((x) => x.id === id); if (c) { c.status = "cancelada"; save(); } },
+    /* ---- formación ---- */
+    progress(userId) { return (db.progress[userId] = db.progress[userId] || {}); },
+    toggleLesson(userId, courseId, lessonId) {
+      const p = S.progress(userId), a = (p[courseId] = p[courseId] || []), i = a.indexOf(lessonId);
+      if (i >= 0) a.splice(i, 1); else a.push(lessonId); save();
+    },
+    /* ---- cuenta ---- */
+    updateUser(userId, d) { const u = db.users.find((x) => x.id === userId); if (u) { u.name = d.name.trim(); u.phone = d.phone.trim(); save(); } return u; }
   };
   window.CMP_STORE = S;
 })();

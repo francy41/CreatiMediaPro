@@ -35,5 +35,34 @@
       includes: ["Diseño + música + spots", "Web y mantenimiento", "Automatizaciones", "Gestor dedicado"] }
   ];
 
-  window.CMP_DATA = { services, packs, art };
+
+  /* Formación y novedades: CONTENIDO DE EJEMPLO. Sustitúyelo por el tuyo. */
+  const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const courses = [
+    { id: "vender-redes", example: true, title: "Cómo vender más con tus redes sociales", level: "Básico", c1: "#ff2e93", c2: "#7c4dff",
+      desc: "Un método simple para atraer clientes y convertir seguidores en ventas.",
+      lessons: [
+        { id: "l1", t: "Define a quién le vendes", m: 8, s: "Cliente ideal, oferta clara y mensaje principal." },
+        { id: "l2", t: "Un contenido semanal que enganche", m: 12, s: "Calendario sencillo de publicaciones con flyers y videos cortos." },
+        { id: "l3", t: "Convierte seguidores en clientes", m: 10, s: "Llamadas a la acción, mensajes directos y seguimiento." }] },
+    { id: "marca-personal", example: true, title: "Marca personal para artistas y DJs", level: "Intermedio", c1: "#ffb627", c2: "#ff2e93",
+      desc: "Construye una imagen reconocible dentro y fuera del escenario.",
+      lessons: [
+        { id: "l1", t: "Tu historia y tu estilo", m: 9, s: "Qué te hace diferente y cómo contarlo." },
+        { id: "l2", t: "Identidad visual coherente", m: 11, s: "Logo, colores y tipografías en todos tus canales." },
+        { id: "l3", t: "Cómo presentar tu música y tus shows", m: 10, s: "Portadas, flyers y dossier para contratar." }] },
+    { id: "automatiza", example: true, title: "Automatiza la atención a tus clientes", level: "Intermedio", c1: "#22d3ee", c2: "#7c4dff",
+      desc: "Responde más rápido y no pierdas ningún contacto.",
+      lessons: [
+        { id: "l1", t: "Del primer mensaje a la reserva", m: 9, s: "Mapa del recorrido de un cliente." },
+        { id: "l2", t: "Respuestas automáticas útiles", m: 10, s: "Mensajes que ayudan sin sonar a robot." },
+        { id: "l3", t: "Seguimiento que no se olvida", m: 8, s: "Recordatorios y reactivación de contactos." }] }
+  ];
+  const news = [
+    { id: "n1", example: true, tag: "Novedad", date: day(2), title: "Nuevo pack de flyers animados para eventos", body: "Pronto añadiremos plantillas animadas para fechas especiales y festivales." },
+    { id: "n2", example: true, tag: "Formación", date: day(6), title: "Arranca la formación para vender más", body: "Tres cursos cortos con ideas aplicables desde el primer día." },
+    { id: "n3", example: true, tag: "Servicio", date: day(12), title: "Música y spots personalizados, más rápido", body: "Mejoramos los plazos de entrega de jingles y spots publicitarios." }
+  ];
+
+  window.CMP_DATA = { services, packs, art, courses, news };
 })();
