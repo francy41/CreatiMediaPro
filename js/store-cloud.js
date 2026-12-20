@@ -11,7 +11,7 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); }));
   const ms = (s) => (s ? new Date(s).getTime() : 0);
   const isStaff = (u) => !!u && (u.role === "owner" || u.role === "worker");
-  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] }, res: null, resAll: [], resCust: [] });
+  const empty = () => ({ me: null, profiles: [], orders: [], messages: [], calls: [], progress: {}, team: [], seen: {}, activity: [], invites: [], content: {}, ownerExists: false, pay: {}, broadcasts: [], bReads: {}, bStats: {}, aff: null, affAll: { affiliates: [], commissions: [], referrals: [] }, res: null, resAll: [], resCust: [], posts: [], plan: { limit: 0, used: 0 } });
   let db = empty(), loading = null, timer = null, lastSeenWrite = {};
 
   const fail = (what) => (e) => { console.error(what, e); if (window.CMP_UI) window.CMP_UI.toast("No se pudo guardar. Reintentando…"); loadAll().then(() => S.onChange && S.onChange()); };
@@ -86,7 +86,7 @@
         db.broadcasts = (bq[0].data || []).map((b) => ({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.cta_label, ctaUrl: b.cta_url, audience: b.audience, expires: b.expires_at ? ms(b.expires_at) : null, ts: ms(b.created_at) }));
         db.bReads = {}; (bq[1].data || []).forEach((x) => { (db.bReads[x.user_id] = db.bReads[x.user_id] || []).push(x.broadcast_id); });
         if (staff) { const aq = await Promise.all([sb.from("affiliates").select("*"), sb.from("commissions").select("*").order("created_at", { ascending: false }), sb.from("referrals").select("*")]); db.affAll = { affiliates: aq[0].data || [], commissions: aq[1].data || [], referrals: aq[2].data || [] }; }
-        else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; const rr = await sb.rpc("my_reseller"); db.res = rr.data || null; }
+        else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; const rr = await sb.rpc("my_reseller"); db.res = rr.data || null; const pq = await Promise.all([sb.from("planner_posts").select("*").order("scheduled_at"), sb.rpc("planner_status")]); db.posts = pq[0].data || []; db.plan = pq[1].data || { limit: 0, used: 0 }; }
         if (staff) { const rq = await Promise.all([sb.from("resellers").select("*"), sb.from("reseller_customers").select("*")]); db.resAll = rq[0].data || []; db.resCust = rq[1].data || []; }
         const ps = await sb.from("payment_settings").select("data").eq("id", 1).maybeSingle(); db.pay = (ps.data && ps.data.data) || {};
         await signAll();
@@ -235,6 +235,16 @@
       await loadAll(); return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = db.broadcasts.filter((b) => b.id !== id); run("bdel", sb.from("broadcasts").delete().eq("id", id)); },
+    /* ---- planificador ---- */
+    posts() { return db.posts.map((p) => ({ id: p.id, network: p.network, caption: p.caption, media: p.media_url, at: p.scheduled_at, status: p.status })); },
+    plan() { return db.plan; },
+    async addPost(d) {
+      const r = await sb.from("planner_posts").insert({ user_id: db.me.id, network: d.network, caption: d.caption, media_url: d.media || "", scheduled_at: d.at, status: d.status || "planificado" });
+      if (r.error) return { ok: false, error: /no_plan/.test(r.error.message) ? "Necesitas un plan activo del Planificador (pagado) para programar publicaciones." : /limit_reached/.test(r.error.message) ? "Has llegado al límite de publicaciones de ese mes en tu plan." : "No se pudo guardar la publicación." };
+      await loadAll(); return { ok: true };
+    },
+    setPost(id, patch) { const p = db.posts.find((x) => x.id === id); if (p) Object.assign(p, patch); run("post", sb.from("planner_posts").update(patch).eq("id", id)); },
+    delPost(id) { db.posts = db.posts.filter((x) => x.id !== id); run("post", sb.from("planner_posts").delete().eq("id", id)); },
     /* ---- marca blanca ---- */
     async brandFor(host, slug) { try { const r = await sb.rpc("reseller_brand", { p_host: host || null, p_slug: slug || null }); return r.data || null; } catch (e) { return null; } },
     myReseller() { return db.res; },

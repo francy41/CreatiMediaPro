@@ -581,3 +581,15 @@ code{background:var(--line);padding:1px 6px;border-radius:6px}
 .brandlogo{display:inline-flex;align-items:center;gap:10px}.blogo{height:34px;width:auto;max-width:150px;object-fit:contain;border-radius:6px}
 .bname{font-weight:900;letter-spacing:-.5px;font-size:1.15rem;background:linear-gradient(120deg,var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
 input[type=color]{height:44px;padding:4px;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+
+.art-plan{display:grid;gap:10px;justify-items:center}.art-plan .cal{display:grid;grid-template-columns:repeat(7,24px);gap:5px;padding:12px;border-radius:14px;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.7)}
+.art-plan .cal i{height:24px;border-radius:6px;background:rgba(255,255,255,.45)}.art-plan .cal i.on{background:#fff;animation:pop2 2s ease-in-out infinite;animation-delay:calc(var(--i)*-.15s)}
+.art-plan em,.art-grow em{font-style:normal;font-weight:800;background:#fff;color:#4f46e5;border-radius:99px;padding:3px 12px;font-size:.75rem;animation:wob 3s ease-in-out infinite}
+.art-grow{display:grid;gap:10px;justify-items:center}.art-grow .bars{display:flex;align-items:flex-end;gap:8px;height:110px}.art-grow .bars i{width:22px;border-radius:6px 6px 0 0;background:#fff;height:calc(var(--i)*20px);transform-origin:bottom;animation:grow 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.25s)}
+@keyframes grow{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1)}}
+/* planificador */
+.pl-month{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.pl-month .dh{font-size:.72rem;color:var(--mut);text-align:center;font-weight:700}
+.pl-day{min-height:70px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:.72rem;background:var(--card);overflow:hidden}.pl-day.out{opacity:.35}.pl-day.today{border-color:var(--pink)}
+.pl-day b{display:block;margin-bottom:2px}.pl-chip{display:block;border-radius:6px;padding:1px 5px;margin-top:2px;background:linear-gradient(120deg,var(--pink),var(--amber));color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-chip.done{background:#16a34a}.pl-chip.dr{background:#94a3b8}
+.pl-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.pl-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--amber))}
+@media(max-width:700px){.pl-day{min-height:54px;font-size:.62rem;padding:2px}.pl-chip{font-size:.6rem}}

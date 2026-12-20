@@ -75,6 +75,28 @@ No guardes tokens ni claves privadas en este repositorio.
 - **Entrada GHL → chat:** la función `ghl-webhook` (pública, protegida por el secreto `GHL_WEBHOOK_SECRET` en la cabecera `x-webhook-secret`) recibe de un workflow de GHL (*Customer Replied* → Webhook) los mensajes entrantes y los mete en el chat del cliente (por contacto GHL o email). Ignora mensajes salientes, vacíos, de desconocidos y duplicados.
 - Tabla `ghl_contacts` (enlace cliente ↔ contacto GHL): solo lectura para el equipo, escritura solo desde la función.
 
+## Catálogo y venta
+
+- 19 servicios para cualquier negocio (logo, flyers, video, música, spots, webs, tienda online, carta QR, catálogo, redes, planificador, crecimiento de audiencia real, etc.), cada uno con 3 opciones de precio editables desde el superadmin. Los precios son ejemplos.
+- Filtros por categoría, venta cruzada ("Suele combinarse con", "Sigue comprando") y barra de compra fija en móvil.
+- **No se venden seguidores falsos** (incumple las normas de las plataformas). El servicio de audiencia son campañas de anuncios para llegar a gente real.
+
+## Superadmin
+
+Resumen con indicadores (ventas, MRR, cobrado, conversión, ticket medio), embudo y alertas; buscador Ctrl/⌘+K; clientes con filtros y exportación CSV; **Difusiones** (promociones, cursos y avisos a todos o a un segmento, con opción de enviarlos también al chat y a GHL); **Afiliados**; **Marca blanca**; GoHighLevel.
+
+## Afiliados
+
+Cualquier cliente activa su enlace `?ref=CODIGO` desde su panel. La comisión (por defecto 20 %, configurable) se calcula en el servidor cuando el pedido de un referido pasa a *pagado*, durante 12 meses. El superadmin marca las comisiones como pagadas. Tablas: `affiliates`, `referrals`, `commissions`.
+
+## Marca blanca (revendedores)
+
+El cliente solicita su tienda desde Panel → Marca blanca (nombre y dirección corta). Tras la aprobación del superadmin puede poner logo, colores y dominio. La tienda se abre con `?r=<slug>` o desde su dominio (el dominio hay que añadirlo también en Vercel → Domains; el revendedor crea un CNAME a `cname.vercel-dns.com`). Los clientes que se registran en esa tienda quedan asociados y el revendedor cobra un margen permanente (30 % por defecto, ajustable) de cada pedido pagado. Tablas: `resellers`, `reseller_customers`; bucket público `brands` para logos.
+
+## Planificador de publicaciones
+
+Servicio de suscripción (9 / 19 / 39 USD al mes de ejemplo). Con el plan pagado, el cliente programa sus publicaciones en un calendario en Panel → Planificador; el límite mensual (30 / 120 / 500) lo aplica la base de datos. **Organiza y recuerda; no publica automáticamente** en las redes (eso requeriría conectar cada red con su API).
+
 ## Pendiente
 
 - Definir precios reales de servicios y packs (`js/data.js`).

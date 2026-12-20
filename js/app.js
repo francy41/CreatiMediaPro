@@ -347,7 +347,7 @@
     const bList = S.broadcasts ? S.broadcasts(user.id) : [], bUnread = bList.filter((b) => !b.read).length;
     const calls = S.calls(user.id);
     const upcoming = calls.filter((c) => c.status === "solicitada" && c.date >= today);
-    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["afiliados", "🤝", "Afiliados"], ["marca", "🏷️", "Marca blanca"], ["cuenta", "⚙️", "Mi cuenta"]];
+    const tabs = [["resumen", "🏠", "Resumen"], ["servicios", "📦", "Mis servicios"], ["descargas", "⬇️", "Descargas"], ["mensajes", "💬", "Mensajes"], ["llamadas", "📞", "Llamadas"], ["tienda", "🛍️", "Tienda"], ["formacion", "🎓", "Formación"], ["novedades", "📰", "Novedades"], ["pagos", "💳", "Pagos"], ["planificador", "📅", "Planificador"], ["afiliados", "🤝", "Afiliados"], ["marca", "🏷️", "Marca blanca"], ["cuenta", "⚙️", "Mi cuenta"]];
     let body = "";
 
     if (tab === "servicios") {
@@ -427,6 +427,30 @@
             <div class="card"><h3>Tus comisiones</h3>${a.commissions.length ? a.commissions.map((c) => `<div class="tr2"><span>${esc(c.title)}</span><small>${money(Number(c.amount))} · ${stl[c.status]}</small></div>`).join("") : '<p class="muted">Aquí aparecerán cuando tus referidos paguen.</p>'}</div></div>
           <form class="f card" data-form="aff-payout" novalidate style="max-width:560px;margin-top:16px"><h3>¿Dónde te pagamos?</h3><label>PayPal, IBAN u otro método<input name="payout" maxlength="300" value="${esc(a.payout || "")}" placeholder="Ej.: tu correo de PayPal"></label><button class="btn sm" type="submit">Guardar</button><div class="msg" role="status"></div></form>`;
       }
+    } else if (tab === "planificador") {
+      const pl = S.plan ? S.plan() : { limit: 0, used: 0 }, posts = S.posts ? S.posts() : [];
+      const NET = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", x: "X", linkedin: "LinkedIn", youtube: "YouTube", whatsapp: "WhatsApp", otra: "Otra" };
+      const now = new Date(), ym = sub && /^\d{4}-\d{2}$/.test(sub) ? sub : now.toISOString().slice(0, 7), [yy, mm] = ym.split("-").map(Number);
+      const first = new Date(yy, mm - 1, 1), start = (first.getDay() + 6) % 7, days = new Date(yy, mm, 0).getDate(), pm = new Date(yy, mm - 2, 1), nm = new Date(yy, mm, 1);
+      const key = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      const cells = []; for (let i = 0; i < start; i++) cells.push('<div class="pl-day out"></div>');
+      for (let d = 1; d <= days; d++) { const ds = `${ym}-${String(d).padStart(2, "0")}`, dp = posts.filter((p) => new Date(p.at).toLocaleDateString("sv") === ds); cells.push(`<div class="pl-day${ds === now.toLocaleDateString("sv") ? " today" : ""}"><b>${d}</b>${dp.map((p) => `<span class="pl-chip ${p.status === "publicado" ? "done" : p.status === "borrador" ? "dr" : ""}" title="${esc(p.caption)}">${esc(NET[p.network])}</span>`).join("")}</div>`); }
+      const month = new Date(yy, mm - 1, 1).toLocaleDateString("es", { month: "long", year: "numeric" });
+      const list = posts.filter((p) => new Date(p.at).toLocaleDateString("sv").startsWith(ym)).sort((a, b) => a.at.localeCompare(b.at));
+      const head = `<div class="ph"><div><h2>Planificador de publicaciones</h2><p>Organiza todo lo que vas a publicar. Te lo dejamos listo para copiar y publicar en el momento. <small class="muted">(No publica automáticamente en tus redes.)</small></p></div><a class="btn sm ghost" href="#/producto/planificador">${pl.limit ? "Cambiar plan" : "Ver planes"}</a></div>`;
+      if (!S.cloud) body = head + `<div class="card"><p>El planificador funciona con el servidor real. En modo demostración no está disponible.</p></div>`;
+      else body = head + `${pl.limit ? `<div class="card"><b>${pl.used} de ${pl.limit}</b> publicaciones este mes<div class="pl-bar"><i style="width:${Math.min(100, Math.round(pl.used / pl.limit * 100))}%"></i></div></div>` : `<div class="card"><p><b>Aún no tienes un plan activo.</b> Contrata el Planificador (desde $9/mes) y, cuando el pago esté confirmado, podrás programar tus publicaciones aquí.</p><a class="btn sm" href="#/producto/planificador">Contratar</a></div>`}
+        <div class="two" style="margin-top:16px;align-items:start"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><a class="btn sm ghost" href="#/panel/planificador/${key(pm)}">‹</a><b style="text-transform:capitalize">${month}</b><a class="btn sm ghost" href="#/panel/planificador/${key(nm)}">›</a></div>
+          <div class="pl-month" style="margin-top:10px">${["L","M","X","J","V","S","D"].map((d) => `<div class="dh">${d}</div>`).join("")}${cells.join("")}</div></div>
+          <form class="f card" data-form="pl-add" novalidate><h3>Nueva publicación</h3>
+            <label>Red<select name="network">${Object.entries(NET).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+            <label>Fecha y hora<input type="datetime-local" name="at" required></label>
+            <label>Texto<textarea name="caption" rows="4" maxlength="2200" placeholder="Escribe aquí el texto de tu publicación…"></textarea></label>
+            <label>Enlace a la imagen o video (opcional, https)<input name="media" placeholder="https://…"></label>
+            <label>Estado<select name="status"><option value="planificado">Planificada</option><option value="borrador">Borrador</option></select></label>
+            <button class="btn" type="submit"${pl.limit ? "" : " disabled"}>Guardar publicación</button><div class="msg" role="status"></div></form></div>
+        <div class="card" style="margin-top:16px"><h3>Publicaciones de ${month}</h3>${list.length ? list.map((p) => `<div class="tr2"><span><b>${esc(NET[p.network])}</b> · ${new Date(p.at).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })} <span class="badge ${p.status === "publicado" ? "listo" : "recibido"}">${p.status}</span><br><small>${esc(p.caption.slice(0, 120))}</small></span>
+          <span class="row">${p.status !== "publicado" ? `<button class="btn sm" data-action="pl-done" data-id="${esc(p.id)}">Marcar publicada</button>` : ""}<button class="btn sm ghost" data-action="pl-copy" data-id="${esc(p.id)}">Copiar texto</button><button class="btn sm ghost" data-action="pl-del" data-id="${esc(p.id)}">Eliminar</button></span></div>`).join("") : '<p class="muted">No hay publicaciones este mes.</p>'}</div>`;
     } else if (tab === "marca") {
       const rs = S.myReseller ? S.myReseller() : null;
       const head = `<div class="ph"><div><h2>Marca blanca</h2><p>Vende nuestros servicios con tu propia marca.</p></div></div>`;
@@ -529,7 +553,7 @@
   }
 
   /* ---------- venta cruzada ---------- */
-  const REL = { flyer: ["logo", "video", "banners"], logo: ["banners", "flyer", "epk"], musica: ["mezcla", "spot", "portada"], spot: ["locucion", "musica", "flyer"], web: ["tienda", "carta", "redes"], auto: ["web", "redes", "tickets"], portada: ["musica", "mezcla", "banners"], banners: ["flyer", "logo", "redes"], video: ["flyer", "musica", "redes"], mezcla: ["musica", "portada", "locucion"], locucion: ["spot", "musica", "video"], epk: ["logo", "web", "portada"], redes: ["flyer", "video", "banners"], tickets: ["flyer", "web", "spot"], carta: ["flyer", "web", "logo"], catalogo: ["logo", "web", "banners"], tienda: ["banners", "redes", "auto"] };
+  const REL = { flyer: ["logo", "video", "banners"], logo: ["banners", "flyer", "epk"], musica: ["mezcla", "spot", "portada"], spot: ["locucion", "musica", "flyer"], web: ["tienda", "carta", "redes"], auto: ["web", "redes", "tickets"], portada: ["musica", "mezcla", "banners"], banners: ["flyer", "logo", "redes"], video: ["flyer", "musica", "redes"], mezcla: ["musica", "portada", "locucion"], locucion: ["spot", "musica", "video"], epk: ["logo", "web", "portada"], redes: ["planificador", "flyer", "video", "banners"], tickets: ["flyer", "web", "spot"], planificador: ["redes", "audiencia", "banners"], audiencia: ["banners", "video", "planificador"], carta: ["flyer", "web", "logo"], catalogo: ["logo", "web", "banners"], tienda: ["banners", "redes", "auto"] };
   const xcard = (x) => `<a class="xcard" style="--c1:${x.c1};--c2:${x.c2}" href="#/producto/${x.id}"><span class="xa" aria-hidden="true">${D.art[x.id] || ""}</span><b>${esc(x.title)}</b><small>desde ${money(fromPrice(x))}</small></a>`;
   const crossSell = (id, title) => { const ids = (REL[id] || D.services.filter((x) => x.id !== id).slice(0, 3).map((x) => x.id)).filter((k) => k !== id); const l = ids.map(svc).filter(Boolean); return l.length ? `<section class="xsell"><h3>${title}</h3><div class="xgrid">${l.map(xcard).join("")}</div></section>` : ""; };
 
@@ -708,6 +732,9 @@
     else if (act === "download") download(t.dataset.order);
     else if (act === "aff-join") { S.becomeAffiliate().then((r) => { toast(r.ok ? "¡Enlace de afiliado activado! 🤝" : "No se pudo activar."); route(true); }); }
     else if (act === "aff-go") { try { sessionStorage.setItem("cmp.next", t.dataset.next || "panel/afiliados"); } catch (e) {} }
+    else if (act === "pl-done") { S.setPost(t.dataset.id, { status: "publicado" }); route(true); }
+    else if (act === "pl-del") { if (confirm("¿Eliminar esta publicación?")) { S.delPost(t.dataset.id); route(true); } }
+    else if (act === "pl-copy") { const p = S.posts().find((x) => x.id === t.dataset.id); if (p && navigator.clipboard) navigator.clipboard.writeText(p.caption + (p.media ? "\n" + p.media : "")).then(() => toast("Texto copiado ✅")); }
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
     else if (act === "cat") { const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
@@ -759,6 +786,12 @@
         S.requestCall(user.id, { date: d.date, time: d.time, topic: d.topic, notes: (d.notes || "").trim() });
         notify("llamada", { email: user.email, phone: user.phone, first_name: user.name, date: d.date, time: d.time, topic: d.topic, notes: d.notes });
         toast("Llamada solicitada 📞"); route(true);
+      } else if (kind === "pl-add") {
+        if (!d.at) return say("Elige fecha y hora.", "err");
+        if (d.media && !/^https:\/\//i.test(d.media)) return say("El enlace debe empezar por https://", "err");
+        if (!(d.caption || d.media).trim()) return say("Escribe un texto o añade un enlace.", "err");
+        say("Guardando…"); const r = await S.addPost({ network: d.network, caption: (d.caption || "").trim(), media: (d.media || "").trim(), at: new Date(d.at).toISOString(), status: d.status });
+        if (!r.ok) return say(r.error, "err"); toast("Publicación guardada ✅"); route(true);
       } else if (kind === "res-apply") {
         const slug = (d.slug || "").trim().toLowerCase(), name = (d.name || "").trim();
         if (name.length < 2 || !/^[a-z0-9][a-z0-9-]{2,29}$/.test(slug)) return say("Revisa el nombre y la dirección corta (3–30 letras minúsculas, números o guiones).", "err");

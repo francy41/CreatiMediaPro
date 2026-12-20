@@ -19,6 +19,8 @@
     carta: `<div class="art-qr" aria-hidden="true"><div class="ph"><div class="qr">${[0,1,2,3,4,5,6,7,8].map((i) => `<i style="--i:${i}"></i>`).join("")}</div><u></u><u></u></div><em>📲 Escanea</em></div>`,
     catalogo: `<div class="art-cat" aria-hidden="true"><div class="pg p3"></div><div class="pg p2"></div><div class="pg p1"><i></i><u></u><u></u></div><b>%</b></div>`,
     tienda: `<div class="art-shop" aria-hidden="true"><div class="bag"><span>🛍️</span></div><i class="d d1">+1</i><i class="d d2">$</i><i class="d d3">★</i></div>`,
+    planificador: `<div class="art-plan" aria-hidden="true"><div class="cal">${[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map((i) => `<i class="${[2,5,9,12].includes(i) ? "on" : ""}" style="--i:${i}"></i>`).join("")}</div><em>📅 Programado</em></div>`,
+    audiencia: `<div class="art-grow" aria-hidden="true"><div class="bars">${[1,2,3,4,5].map((i) => `<i style="--i:${i}"></i>`).join("")}</div><em>👥 +Real</em></div>`,
     auto: `<svg class="art-auto" viewBox="0 0 160 100" aria-hidden="true"><path d="M30 50 C60 10 100 10 130 50" /><path d="M30 50 C60 90 100 90 130 50" /><circle cx="30" cy="50" r="13"/><circle cx="130" cy="50" r="13"/><circle cx="80" cy="20" r="9"/><circle cx="80" cy="80" r="9"/></svg>`
   };
 
@@ -55,6 +57,10 @@
       includes: ["Diseño de 4 a 12 páginas", "Tu marca y tus productos", "PDF listo para enviar"] },
     { id: "tienda", n: "17", cat: "Digital", title: "Tienda Online", tagline: "Vende tus productos o servicios las 24 horas, con cobro y pedidos.", price: 299, delivery: "7–10 días", c1: "#ff5a36", c2: "#ffb627",
       includes: ["Tienda con carrito y pagos", "Catálogo de productos", "Panel para gestionar pedidos"] },
+    { id: "planificador", n: "18", cat: "Digital", title: "Planificador de Publicaciones", tagline: "Planifica todas tus publicaciones desde un calendario, en tu panel.", price: 9, delivery: "Acceso inmediato", c1: "#22d3ee", c2: "#7c4dff",
+      includes: ["Calendario de publicaciones", "Todas tus redes en un sitio", "Estados: borrador, planificada, publicada"] },
+    { id: "audiencia", n: "19", cat: "Publicidad", title: "Crecimiento de Audiencia Real", tagline: "Campañas de anuncios para ganar seguidores y clientes reales e interesados.", price: 149, delivery: "Mensual", c1: "#ff2e93", c2: "#ffb627",
+      includes: ["Estrategia y segmentación", "Anuncios creados y gestionados", "Informe mensual de resultados"] },
     { id: "tickets", n: "14", cat: "Digital", title: "Entradas y Reservas Online", tagline: "Vende entradas o mesas sin intermediarios.", price: 90, delivery: "4–6 días", c1: "#ff2e93", c2: "#7c4dff",
       includes: ["Página de evento con compra", "Reservas y control de aforo", "Avisos automáticos al cliente"] }
   ];
@@ -123,6 +129,16 @@
       T("rs8", "8 publicaciones al mes", 99, "mes", "Presencia constante sin esfuerzo.", ["8 posts diseñados", "Calendario mensual", "Informe de resultados"]),
       T("rs16", "16 publicaciones al mes", 179, "mes", "Más alcance, más ventas.", ["16 posts y stories", "Calendario y copys", "Informe mensual"], true),
       T("rs30", "Gestión completa", 299, "mes", "Nos encargamos de todo.", ["30 piezas al mes", "Reels incluidos", "Respuesta a mensajes", "Informe y estrategia"])
+    ],
+    planificador: [
+      T("plan1", "Planificador Básico", 9, "mes", "Para empezar a organizarte.", ["Hasta 30 publicaciones al mes", "Todas las redes", "Calendario y recordatorios"]),
+      T("plan2", "Planificador Pro", 19, "mes", "Para marcas con presencia constante.", ["Hasta 120 publicaciones al mes", "Todas las redes", "Calendario y recordatorios"], true),
+      T("plan3", "Planificador Agencia", 39, "mes", "Para equipos y varias marcas.", ["Hasta 500 publicaciones al mes", "Todas las redes", "Soporte prioritario"])
+    ],
+    audiencia: [
+      T("aud1", "Arranque", 149, "mes", "Una campaña para empezar a crecer.", ["1 red social", "Presupuesto de anuncios aparte", "Informe mensual"]),
+      T("aud2", "Crecimiento", 299, "mes", "Más campañas y optimización continua.", ["2 redes sociales", "Pruebas A/B de anuncios", "Informe quincenal"], true),
+      T("aud3", "Autoridad", 549, "mes", "Presencia fuerte y constante para tu marca.", ["Todas tus redes", "Contenido + anuncios coordinados", "Reunión mensual de estrategia"])
     ],
     carta: [
       T("carta1", "Carta digital básica", 40, "único", "Tu carta o lista de precios en una página con QR.", ["Hasta 30 productos", "QR listo para imprimir", "1 ronda de cambios"]),

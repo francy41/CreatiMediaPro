@@ -54,6 +54,8 @@
       return { ok: true, chat: n };
     },
     deleteBroadcast(id) { db.broadcasts = (db.broadcasts || []).filter((b) => b.id !== id); save(); },
+    /* ---- planificador: solo con el servidor real ---- */
+    posts() { return []; }, plan() { return { limit: 0, used: 0 }; }, async addPost() { return { ok: false, error: "Solo con el servidor real." }; }, setPost() {}, delPost() {},
     /* ---- marca blanca: solo con el servidor real ---- */
     async brandFor() { return null; }, myReseller() { return null; }, async applyReseller() { return { ok: false, error: "Solo con el servidor real." }; }, async updateBrand() { return { ok: false }; }, async claimReseller() { return false; },
     allResellers() { return []; }, setReseller() {},
