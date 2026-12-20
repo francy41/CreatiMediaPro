@@ -189,3 +189,20 @@ footer{border-top:1px solid var(--line);padding:36px 0;text-align:center;color:v
 @media(max-width:860px){.poster{min-height:560px}.poster-art{min-height:320px}}
 
 .poster .big{font-size:clamp(1.8rem,2.7vw,2.35rem);letter-spacing:-1px;overflow-wrap:anywhere;right:16px}
+
+/* MÓVIL */
+.btn{white-space:nowrap}
+@media(max-width:520px){
+ .wrap{padding:0 16px}
+ .nav .in{height:60px;gap:8px}.logo{font-size:1.05rem}.nav-cta{gap:6px}
+ .btn.sm{padding:8px 13px;font-size:.82rem}
+ .home-top{padding-top:28px}.intro{margin-bottom:30px}.intro h1{letter-spacing:-1px}
+ .cta .btn{flex:1 1 100%}
+ .posters,.posters.tight{grid-template-columns:1fr;gap:20px}
+ .poster{min-height:540px}.poster-art{min-height:300px}
+ section.s{padding:60px 0}
+ .pack{padding:28px 22px}.card{padding:22px}
+ .panel{padding-top:20px}.ph h2{font-size:1.6rem}.stats{grid-template-columns:1fr 1fr}
+ .file{flex-wrap:wrap}.order{padding:18px}.sub-box{padding:18px}
+ .modal .box{padding:22px}
+}
