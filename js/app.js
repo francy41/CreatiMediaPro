@@ -123,34 +123,84 @@
   /* ---------- vistas públicas ---------- */
   const bars = (n) => Array.from({ length: n }, (_, i) => `<span style="--i:${i};height:${30 + ((i * 37) % 60)}%"></span>`).join("");
 
+  /* ---------- Marca blanca y afiliados: diseño gráfico ---------- */
+  const gxPlans = () => {
+    const cl = S.publicPlans && S.publicPlans();
+    if (cl && cl.length) return cl;
+    return [{ id: "p1", name: "Inicial", price: 99, maxAff: 10 }, { id: "p2", name: "Crece", price: 199, maxAff: 30 }, { id: "p3", name: "Agencia", price: 399, maxAff: 100 }, { id: "pu", name: "Ilimitado", price: 799, maxAff: null }];
+  };
+  const gxFaq = (items) => `<div class="gx-faq">${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
+  const gxSteps = (items) => `<div class="gx-steps">${items.map(([ic, t, d], i) => `<div class="gx-step reveal"><span class="gx-n">${i + 1}</span><div class="gx-ic">${ic}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div>`;
+  const gxFinal = (title, text, cta) => `<section class="s" style="padding-top:10px"><div class="wrap"><div class="ctaband reveal"><h2>${title}</h2><p>${text}</p><div class="cta">${cta}</div></div></div></section>`;
+
   function affiliatesPage(user) {
     const cfg = S.affiliateCfg(), rate = cfg.rate, isClient = user && !S.isStaff(user);
-    const cta = isClient ? `<a class="btn lg" href="#/panel/afiliados">Ir a mi panel de afiliado</a>` : `<a class="btn lg" data-action="aff-go" href="#/registro">Crear cuenta y empezar</a><a class="btn ghost lg" href="#/login">Ya tengo cuenta</a>`;
-    return `<section class="banner aff-hero"><div class="wrap narrow center"><span class="pill">Programa de afiliados</span>
-      <h1>Recomienda y <span class="grad">gana ${rate}%</span> de cada venta</h1>
-      <p class="lead">Comparte tu enlace con negocios, marcas, emprendedores y artistas. Cuando compren, te llevas una comisión. Sin coste, sin mínimos.</p>
-      <div class="cta" style="justify-content:center">${cta}</div></div></section>
+    const cta = isClient ? `<a class="btn lg" href="#/panel/afiliados">Ir a mi panel de afiliado</a>` : `<a class="btn lg" data-action="aff-go" href="#/registro">Crear cuenta y empezar</a><a class="btn white lg" href="#/login">Ya tengo cuenta</a>`;
+    const ex = [100, 300, 1000].map((v) => `<div class="gx-ex"><small>Tus referidos compran</small><b>${money(v)}</b><span>Tú ganas</span><strong>${money(Math.round(v * rate) / 100)}</strong></div>`).join("");
+    return `<section class="gx"><div class="wrap gx-in">
+      <div class="gx-copy"><span class="gx-pill">Programa de afiliados</span>
+        <h1>Recomienda y <span class="gx-hl">gana ${rate}%</span> de cada venta</h1>
+        <p class="gx-lead">Comparte tu enlace con negocios, marcas, emprendedores y artistas. Cuando compren, te llevas una comisión. Sin coste, sin mínimos.</p>
+        <div class="gx-cta">${cta}</div>
+        <div class="gx-chips"><span>✓ Gratis</span><span>✓ Sin mínimos</span><span>✓ 12 meses por referido</span></div></div>
+      <div class="gx-art" aria-hidden="true"><div class="gx-orb"><b>${rate}%</b><small>comisión</small></div>
+        <span class="gx-av a1">M</span><span class="gx-av a2">L</span><span class="gx-av a3">A</span><span class="gx-av a4">C</span>
+        <div class="gx-fl f1"><i>💸</i><span><small>Comisión generada</small><b>+${money(Math.round(120 * rate) / 100)}</b></span></div>
+        <div class="gx-fl f2"><i>🔗</i><span><small>Tu enlace</small><b>…/?ref=TUCODIGO</b></span></div></div></div></section>
       <section class="s"><div class="wrap"><div class="eyebrow">Cómo funciona</div><h2>Tres pasos y a cobrar</h2>
-      <div class="aud"><div class="card reveal"><div class="ic">1️⃣</div><h3>Activa tu enlace</h3><p>Crea tu cuenta y activa el programa desde tu panel. Tu enlace personal está listo al instante.</p></div>
-        <div class="card reveal"><div class="ic">2️⃣</div><h3>Compártelo</h3><p>Por WhatsApp, redes o con tus clientes. Quien entre con tu enlace queda asociado a ti.</p></div>
-        <div class="card reveal"><div class="ic">3️⃣</div><h3>Cobra tu comisión</h3><p>Ganas un ${rate}% de cada pedido pagado de tus referidos durante sus primeros 12 meses.</p></div></div>
-      <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>La comisión se genera cuando el pedido del cliente referido está <b>pagado</b>.</li><li>No se puede usar tu propio enlace para tus compras.</li><li>Los pagos se hacen a la cuenta que indiques en tu panel.</li>${cfg.terms ? `<li>${esc(cfg.terms)}</li>` : ""}</ul></div></div></section>`;
+      ${gxSteps([["🚀", "Activa tu enlace", "Crea tu cuenta y activa el programa desde tu panel. Tu enlace personal está listo al instante."], ["📲", "Compártelo", "Por WhatsApp, redes o con tus clientes. Quien entre con tu enlace queda asociado a ti."], ["💰", "Cobra tu comisión", `Ganas un ${rate}% de cada pedido pagado de tus referidos durante sus primeros 12 meses.`]])}
+      <h3 class="gx-h3">¿Cuánto puedes ganar?</h3><div class="gx-exs">${ex}</div>
+      <p class="muted" style="text-align:center;font-size:.8rem">Ejemplos con una comisión del ${rate}%. Los resultados dependen de las ventas reales de tus referidos.</p>
+      ${gxFaq([["¿Tiene algún coste?", "No. Unirte y usar tu enlace es gratis."], ["¿Cuándo se genera mi comisión?", "Cuando el pedido de tu referido está pagado. Si el pago se anula, la comisión también."], ["¿Cuándo y cómo cobro?", "Los pagos se hacen a la cuenta que indiques en tu panel."]])}
+      <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>La comisión se genera cuando el pedido del cliente referido está <b>pagado</b>.</li><li>No se puede usar tu propio enlace para tus compras.</li><li>Los pagos se hacen a la cuenta que indiques en tu panel.</li>${cfg.terms ? `<li>${esc(cfg.terms)}</li>` : ""}</ul></div></div></section>
+      ${gxFinal("Empieza a ganar hoy", "Crea tu cuenta, activa tu enlace y compártelo.", cta)}`;
   }
 
   function resellersPage(user) {
-    const isClient = user && !S.isStaff(user);
-    const cta = isClient ? `<a class="btn lg" href="#/panel/marca">Crear mi marca</a>` : `<a class="btn lg" data-action="aff-go" data-next="panel/marca" href="#/registro">Crear cuenta y empezar</a><a class="btn ghost lg" href="#/login">Ya tengo cuenta</a>`;
-    return `<section class="banner aff-hero"><div class="wrap narrow center"><span class="pill">Marca blanca</span>
-      <h1>Vende nuestros servicios con <span class="grad">tu propia marca</span></h1>
-      <p class="lead">Crea tu tienda con tu nombre, tu logo y tus colores, conéctala a tu dominio y vende diseño, video, música, webs y automatizaciones a tus clientes. Nosotros lo producimos y lo entregamos con tu marca.</p>
-      <div class="cta" style="justify-content:center">${cta}</div></div></section>
+    const isClient = user && !S.isStaff(user), plans = gxPlans();
+    const cta = isClient ? `<a class="btn lg" href="#/panel/marca">Crear mi marca</a>` : `<a class="btn lg" data-action="aff-go" data-next="panel/marca" href="#/registro">Crear cuenta y empezar</a><a class="btn white lg" href="#/login">Ya tengo cuenta</a>`;
+    const from = Math.min(...plans.map((p) => p.price));
+    const planCards = plans.map((p, i) => `<div class="gx-plan ${i === 1 ? "hot" : ""} reveal">${i === 1 ? '<em>Más elegido</em>' : ""}<h4>${esc(p.name)}</h4><div class="pp"><b>${money(p.price)}</b><small>/mes</small></div><ul><li>${p.maxAff == null ? "Afiliados ilimitados" : `Hasta ${p.maxAff} afiliados`}</li><li>Tienda con tu marca y dominio</li><li>Todo el catálogo</li></ul></div>`).join("");
+    return `<section class="gx"><div class="wrap gx-in">
+      <div class="gx-copy"><span class="gx-pill">Marca blanca</span>
+        <h1>Vende nuestros servicios con <span class="gx-hl">tu propia marca</span></h1>
+        <p class="gx-lead">Tu tienda con tu nombre, tu logo y tus colores, en tu dominio. Nosotros producimos y entregamos los flyers, audios, spots, webs y campañas; tú vendes y te quedas con el margen. Y con tu propia red de afiliados.</p>
+        <div class="gx-cta">${cta}</div>
+        <div class="gx-chips"><span>Desde ${money(from)}/mes</span><span>+30 servicios</span><span>Red de afiliados propia</span></div></div>
+      <div class="gx-art" aria-hidden="true"><div class="gx-browser"><div class="gx-bar"><i></i><i></i><i></i><u>tumarca.com</u></div>
+        <div class="gx-site"><div class="gx-brand"><span>TM</span><b>TU MARCA</b></div><div class="gx-tiles"><i style="background:linear-gradient(135deg,#ff3d8b,#ff9a3c)"></i><i style="background:linear-gradient(135deg,#6a3cf0,#22d3ee)"></i><i style="background:linear-gradient(135deg,#ffc21a,#ff3d8b)"></i><i style="background:linear-gradient(135deg,#22b8a0,#6a3cf0)"></i></div><div class="gx-line"></div><div class="gx-line s"></div></div></div>
+        <div class="gx-fl f1"><i>✅</i><span><small>Pedido pagado</small><b>+${money(45)} para ti</b></span></div>
+        <div class="gx-fl f2"><i>🌳</i><span><small>Tu red</small><b>12 afiliados</b></span></div></div></div></section>
       <section class="s"><div class="wrap"><div class="eyebrow">Cómo funciona</div><h2>Tu agencia, sin montar un equipo</h2>
-      <div class="aud"><div class="card reveal"><div class="ic">🏷️</div><h3>Tu marca</h3><p>Nombre, logo y colores propios. Tus clientes solo ven tu marca, no la nuestra.</p></div>
-        <div class="card reveal"><div class="ic">🌐</div><h3>Tu dominio</h3><p>Conecta tu dominio o un subdominio con un registro DNS. Te guiamos paso a paso.</p></div>
-        <div class="card reveal"><div class="ic">🛍️</div><h3>Todo el catálogo</h3><p>Más de 30 servicios listos para vender, con opciones y precios escalonados.</p></div>
-        <div class="card reveal"><div class="ic">💰</div><h3>Tu margen</h3><p>Ganas desde un 30% de cada pedido pagado de tus clientes, de forma permanente.</p></div></div>
-      <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>Tu solicitud se revisa antes de activar la tienda.</li><li>Tus clientes pagan el precio del catálogo; tú cobras tu margen cuando el pedido está <b>pagado</b>.</li><li>Nosotros producimos y entregamos; tú te ocupas de vender y atender a tus clientes.</li><li>El dominio propio se activa tras tu aprobación.</li></ul></div></div></section>`;
+      ${gxSteps([["🏷️", "Crea tu marca", "Nombre, logo y colores propios. Tus clientes solo ven tu marca, no la nuestra."], ["🌐", "Conecta tu dominio", "Un registro DNS y tu tienda vive en tu propia dirección. Te guiamos paso a paso."], ["🛍️", "Vende el catálogo", "Más de 30 servicios con opciones y precios listos. Nosotros los producimos."], ["🌳", "Crece con afiliados", "Invita a tu red: ellos venden, tú fijas lo que les pagas y ves todo en tu árbol."]])}
+      <h3 class="gx-h3">Elige tu plan mensual</h3><div class="gx-plans">${planCards}</div>
+      <p class="muted" style="text-align:center;font-size:.8rem">El plan incluye la tienda y la red de afiliados. Además, nuestra parte es un 10% de lo que vendan tus afiliados. Tú decides cuánto cobra cada afiliado.</p>
+      <h3 class="gx-h3">Simula tus ganancias</h3>
+      <form class="sim gx-sim"><div class="sim-in"><label>Ventas mensuales de tus afiliados<input type="range" name="v" min="200" max="10000" step="100" value="2000"><output data-o="v">$2.000</output></label>
+        <label>Lo que pagas a tus afiliados<input type="range" name="a" min="5" max="50" step="1" value="20"><output data-o="a">20%</output></label></div>
+        <div class="sim-out"><div><small>Afiliados cobran</small><b data-r="aff">$400</b></div><div><small>Plataforma (10%)</small><b data-r="plat">$200</b></div><div class="me"><small>Te quedas tú</small><b data-r="me">$1.400</b></div></div>
+        <p class="muted" style="font-size:.76rem;margin:8px 0 0">Antes de tu cuota mensual y del coste de los trabajos que superen tu plan. Simulación orientativa, no una promesa de ventas.</p></form>
+      ${gxFaq([["¿Quién produce los trabajos?", "Nosotros: flyers, audios, spots, webs y campañas, entregados con tu marca."], ["¿Quién fija los precios y el % de mis afiliados?", "Tú decides el porcentaje de cada afiliado. Nuestra parte es el 10% de sus ventas, además de la cuota mensual del plan."], ["¿Puedo ver y gestionar a mis afiliados?", "Sí: ves tu red en forma de árbol, quién tiene un pago pendiente y puedes activar, desactivar o añadir afiliados."], ["¿Hay permanencia?", "El plan es mensual. Si no se paga la cuota, la tienda y los afiliados quedan en pausa."]])}
+      <div class="card reveal" style="margin-top:22px"><h3>Condiciones</h3><ul class="plain"><li>Tu solicitud se revisa antes de activar la tienda.</li><li>Tu plan mensual debe estar activo para usar la tienda y crear afiliados.</li><li>Nuestra parte es el 10% de las ventas pagadas de los afiliados de tu marca; tú fijas lo que cobra cada afiliado.</li><li>Tus clientes pagan el precio del catálogo y el reparto se calcula cuando el pedido está <b>pagado</b>.</li><li>Nosotros producimos y entregamos; tú te ocupas de vender y atender a tus clientes.</li><li>El dominio propio se activa tras tu aprobación.</li></ul></div></div></section>
+      ${gxFinal("Lanza tu marca esta semana", "Crea tu cuenta, elige tu plan y empieza a vender con tu nombre.", cta)}`;
   }
+
+  /* Dos tarjetas de la portada: marca blanca y afiliados */
+  function growthDuo() {
+    const rate = S.affiliateCfg().rate, from = Math.min(...gxPlans().map((p) => p.price));
+    return `<section class="s"><div class="wrap"><div class="eyebrow">Crece con nosotros</div><h2>Gana dinero con tus contactos</h2><div class="gx-duo">
+      <a class="gx-card wl reveal" href="#/marca-blanca"><div class="gx-card-art" aria-hidden="true"><div class="mini-br"><i></i><i></i><i></i></div><div class="mini-tiles"><i></i><i></i><i></i></div></div><span class="gx-tag">Marca blanca</span><h3>Tu propia agencia, con tu marca</h3><p>Tienda con tu logo y dominio, todo el catálogo y red de afiliados propia.</p><div class="gx-row"><b>desde ${money(from)}<small>/mes</small></b><span class="btn sm">Ver planes →</span></div></a>
+      <a class="gx-card af reveal" href="#/afiliados"><div class="gx-card-art" aria-hidden="true"><div class="mini-pct">${rate}%</div></div><span class="gx-tag">Afiliados</span><h3>Recomienda y cobra comisión</h3><p>Tu enlace personal, sin coste ni mínimos, durante 12 meses por referido.</p><div class="gx-row"><b>${rate}%<small> por venta</small></b><span class="btn sm">Quiero mi enlace →</span></div></a>
+    </div></div></section>`;
+  }
+
+  document.addEventListener("submit", (e) => { if (e.target.closest && e.target.closest("form.sim")) e.preventDefault(); });
+  document.addEventListener("input", (e) => {
+    const f = e.target.closest && e.target.closest("form.sim"); if (!f) return;
+    const v = Number(f.v.value), a = Number(f.a.value), fm = (n) => money(Math.round(n));
+    f.querySelector('[data-o="v"]').textContent = fm(v); f.querySelector('[data-o="a"]').textContent = a + "%";
+    f.querySelector('[data-r="aff"]').textContent = fm(v * a / 100); f.querySelector('[data-r="plat"]').textContent = fm(v * 0.1); f.querySelector('[data-r="me"]').textContent = fm(v * (1 - a / 100 - 0.1));
+  });
 
   function home() {
     const names = D.services.map((s) => `<span>${esc(s.title)}</span>`).join("");
@@ -265,7 +315,7 @@
       </div>
     </div></section>
 
-    ${brand ? "" : `<section class="s"><div class="wrap"><div class="aff-band reveal"><div><h3>🤝 ¿Conoces negocios, marcas o artistas? Gana ${S.affiliateCfg().rate}% recomendándonos</h3><p>Únete al programa de afiliados: tu enlace, tus comisiones, sin coste.</p></div><a class="btn" href="#/afiliados">Quiero ser afiliado</a></div></div></section>`}
+    ${brand ? "" : growthDuo()}
 
     ${brand ? "" : `<section class="s" id="reservar" style="padding-top:30px"><div class="wrap narrow"><div class="eyebrow">Videollamada gratis</div><h2>¿Dudas? Reserva 20 minutos con nuestro equipo</h2><p class="sub">Elige el día y la hora que mejor te vayan y resolvemos tus dudas sobre lo que vendemos, en directo.</p>${bookingWidget()}</div></section>`}
 

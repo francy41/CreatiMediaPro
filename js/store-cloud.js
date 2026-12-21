@@ -286,6 +286,13 @@
     async applyReseller(slug, name) { const r = await sb.rpc("apply_reseller", { p_slug: slug, p_name: name }); if (r.error) return { ok: false, error: /duplicate|unique/i.test(r.error.message) ? "Ese nombre de tienda ya está en uso." : /reserved/.test(r.error.message) ? "Ese nombre está reservado." : /check|violat/i.test(r.error.message) ? "Usa 3–30 letras minúsculas, números o guiones." : "No se pudo enviar la solicitud." }; await loadAll(); return { ok: true }; },
     async updateBrand(b) { const r = await sb.rpc("update_my_brand", { p_name: b.name, p_logo: b.logo || "", p_c1: b.c1, p_c2: b.c2, p_domain: b.domain || "" }); if (r.error) return { ok: false, error: /check|violat/i.test(r.error.message) ? "Revisa el dominio (ej. tienda.midominio.com) y los colores." : /duplicate|unique/i.test(r.error.message) ? "Ese dominio ya está en uso." : "No se pudo guardar." }; await loadAll(); return { ok: true }; },
     async claimReseller(slug, aff) { const r = await sb.rpc("claim_reseller_customer", { p_slug: slug, p_aff: aff || null }); return !!r.data; },
+    publicPlans() {
+      if (db.pubPlans === undefined) {
+        db.pubPlans = null;
+        sb.from("reseller_plans").select("id,name,price_month,max_affiliates").eq("active", true).order("sort").then((r) => { db.pubPlans = (r.data || []).map((p) => ({ id: p.id, name: p.name, price: Number(p.price_month), maxAff: p.max_affiliates })); window.CMP_UI && window.CMP_UI.route(true); }).catch(() => {});
+      }
+      return db.pubPlans;
+    },
     /* ---- precios verificados en el servidor: el superadmin publica los vigentes ---- */
     async syncCatalog() {
       try {
