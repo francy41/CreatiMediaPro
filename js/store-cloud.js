@@ -88,6 +88,7 @@
         if (staff) { const aq = await Promise.all([sb.from("affiliates").select("*"), sb.from("commissions").select("*").order("created_at", { ascending: false }), sb.from("referrals").select("*")]); db.affAll = { affiliates: aq[0].data || [], commissions: aq[1].data || [], referrals: aq[2].data || [] }; }
         else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; const rr = await sb.rpc("my_reseller"); db.res = rr.data || null; const pq = await Promise.all([sb.from("planner_posts").select("*").order("scheduled_at"), sb.rpc("planner_status")]); db.posts = pq[0].data || []; db.plan = pq[1].data || { limit: 0, used: 0 }; }
         if (staff) { const rq = await Promise.all([sb.from("resellers").select("*"), sb.from("reseller_customers").select("*")]); db.resAll = rq[0].data || []; db.resCust = rq[1].data || []; }
+        if (db.me.role === "owner") setTimeout(() => S.syncCatalog(), 1500);
         db.net = null; db.netOwner = null;
         if (db.me.role === "owner") { const nr = await sb.rpc("owner_network"); db.netOwner = nr.data || null; } else if (!staff) { const nr = await sb.rpc("my_network"); db.net = nr.data || null; }
         const bkq = await sb.from("bookings").select("*").order("starts_at"); db.bookings = (bkq.data || []).map((b) => ({ id: b.id, hostId: b.host_id, userId: b.user_id, start: b.starts_at, end: b.ends_at, topic: b.topic, status: b.status, room: b.room_url }));
@@ -168,7 +169,7 @@
     createOrder(userId, o) {
       const order = Object.assign({ id: uuid(), userId, status: "recibido", createdAt: Date.now(), updatedAt: Date.now(), assignee: null, notes: [], files: [], due: "" }, o);
       db.orders.unshift(order);
-      run("order", sb.from("orders").insert({ id: order.id, user_id: userId, kind: order.kind, ref_id: order.refId, ref_title: order.refTitle, title: order.title, price: order.price, brief: order.brief || "", pay_method: order.payMethod || "pendiente", pay_status: "pendiente", recurring: !!order.recurring }));
+      order._saved = run("order", sb.from("orders").insert({ id: order.id, user_id: userId, kind: order.kind, ref_id: order.refId, ref_title: order.refTitle, title: order.title, price: order.price, brief: order.brief || "", pay_method: order.payMethod || "pendiente", pay_status: "pendiente", recurring: !!order.recurring }));
       return order;
     },
     advance() { return null; },
@@ -285,6 +286,25 @@
     async applyReseller(slug, name) { const r = await sb.rpc("apply_reseller", { p_slug: slug, p_name: name }); if (r.error) return { ok: false, error: /duplicate|unique/i.test(r.error.message) ? "Ese nombre de tienda ya está en uso." : /reserved/.test(r.error.message) ? "Ese nombre está reservado." : /check|violat/i.test(r.error.message) ? "Usa 3–30 letras minúsculas, números o guiones." : "No se pudo enviar la solicitud." }; await loadAll(); return { ok: true }; },
     async updateBrand(b) { const r = await sb.rpc("update_my_brand", { p_name: b.name, p_logo: b.logo || "", p_c1: b.c1, p_c2: b.c2, p_domain: b.domain || "" }); if (r.error) return { ok: false, error: /check|violat/i.test(r.error.message) ? "Revisa el dominio (ej. tienda.midominio.com) y los colores." : /duplicate|unique/i.test(r.error.message) ? "Ese dominio ya está en uso." : "No se pudo guardar." }; await loadAll(); return { ok: true }; },
     async claimReseller(slug, aff) { const r = await sb.rpc("claim_reseller_customer", { p_slug: slug, p_aff: aff || null }); return !!r.data; },
+    /* ---- precios verificados en el servidor: el superadmin publica los vigentes ---- */
+    async syncCatalog() {
+      try {
+        const D = window.CMP_DATA, rows = [];
+        D.services.forEach((x) => (x.tiers || []).forEach((t) => rows.push({ id: x.id, price: t.price })));
+        (D.packs || []).forEach((x) => rows.push({ id: x.id, price: x.price }));
+        const sig = JSON.stringify(rows); if (S._catSig === sig) return; S._catSig = sig;
+        await sb.rpc("owner_sync_catalog", { p_items: rows });
+      } catch (e) {}
+    },
+    /* ---- cobro con tarjeta (Stripe Checkout) ---- */
+    async startCheckout(orderIds) {
+      try {
+        await Promise.all(db.orders.filter((o) => orderIds.includes(o.id) && o._saved).map((o) => o._saved));
+        const r = await sb.functions.invoke("pay-checkout", { body: { orderIds } });
+        if (r.data && r.data.url) return { ok: true, url: r.data.url };
+        const code = r.data && r.data.error; return { ok: false, error: code === "not_configured" ? "not_configured" : "error" };
+      } catch (e) { return { ok: false, error: /503|not_configured/.test(String(e && (e.message || e.context && e.context.status))) ? "not_configured" : "error" }; }
+    },
     /* ---- red de marca blanca (afiliados de cada marca) ---- */
     myNetwork() { return db.net; },
     ownerNetwork() { return db.netOwner; },

@@ -155,3 +155,13 @@ La web arranca en **claro**; el botón de la luna de la barra superior cambia a 
 - **Vista de árbol**: el dueño de marca ve sus afiliados (pago pendiente, activar/desactivar, agregar, pagar); el superadmin ve afiliados directos + marcas blancas y los afiliados de cada una.
 - Base de datos: `reseller_plans`, `sub_affiliates`, `reseller_sales`, `plan_invoices` (RLS activo) y funciones `my_network`, `owner_network`, `reseller_*`, `owner_*`.
 - Las cuotas y comisiones se **registran a mano** hasta conectar la pasarela de pago. Revisa el modelo con un abogado.
+
+## Pago con tarjeta (Stripe) y precios seguros
+
+- **Precios verificados en el servidor:** la tabla `catalog_prices` y un trigger impiden que un cliente cree un pedido con un precio que no esté en el catálogo o lo cambie después. El superadmin publica los precios vigentes automáticamente al entrar (`owner_sync_catalog`).
+- **Cobro:** funciones de Supabase `pay-checkout` (crea la sesión de Stripe Checkout leyendo los importes de la base de datos) y `stripe-webhook` (verifica la firma y marca el pedido como pagado). Están desplegadas pero **inactivas** hasta añadir los secretos.
+- **Activarlo (gratis, Stripe solo cobra comisión por pago):**
+  1. Crea tu cuenta en stripe.com y copia la clave secreta (`sk_...`, mejor primero en modo prueba).
+  2. En Supabase → Edge Functions → Secrets añade `STRIPE_SECRET_KEY` (y opcional `STRIPE_CURRENCY`, por defecto `usd`).
+  3. En Stripe → Developers → Webhooks crea un endpoint a `https://pfxshedtwcnjlnnosaqy.supabase.co/functions/v1/stripe-webhook` con el evento `checkout.session.completed` y guarda su secreto `whsec_...` como `STRIPE_WEBHOOK_SECRET`.
+- Mientras no existan los secretos, el pedido queda reservado y se paga por transferencia o chat.

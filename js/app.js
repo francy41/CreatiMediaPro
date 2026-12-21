@@ -574,7 +574,7 @@
   const crossSell = (id, title) => { const ids = (REL[id] || D.services.filter((x) => x.id !== id).slice(0, 3).map((x) => x.id)).filter((k) => k !== id); const l = ids.map(svc).filter(Boolean); return l.length ? `<section class="xsell"><h3>${title}</h3><div class="xgrid">${l.map(xcard).join("")}</div></section>` : ""; };
 
   /* ---------- productos: opciones de precio y flujo por pasos ---------- */
-  const PAYM = { pendiente: "", transferencia: "Transferencia", consultar: "A consultar", pasarela: "Pago online (próximamente)" };
+  const PAYM = { pendiente: "", transferencia: "Transferencia", consultar: "A consultar", pasarela: "Pago con tarjeta" };
   const refOf = (o) => "CMP-" + String(o.id).slice(0, 8).toUpperCase();
   function getProduct(id) {
     const s = svc(id);
@@ -691,19 +691,26 @@
       <div class="card f" style="margin-top:16px"><label>Cuéntanos tu idea para estos pedidos (opcional)<textarea data-flow="cartnote" rows="3" maxlength="800" placeholder="Nombre de tu negocio, estilo, referencias…">${esc(sessionStorage.getItem("cmp.cartnote") || "")}</textarea></label></div>
       <h3 style="margin-top:20px">Cómo quieres continuar</h3>${user && !S.isStaff(user) ? `<label class="chk termsbox"><input type="checkbox" id="terms-ok"> <span>He leído y acepto los <a href="#/legal/terminos" target="_blank">Términos</a> y la <a href="#/legal/reembolsos" target="_blank">política de reembolsos y cambios</a>.</span></label>` : ""}${pay}<p style="margin-top:16px"><a href="#/servicios">← Seguir comprando</a></p></div></section>`;
   }
+  /* Cobro con tarjeta: solo si el servidor tiene la pasarela configurada; si no, el pedido queda reservado */
+  async function payOnline(ids) {
+    if (!S.cloud || !S.startCheckout || !ids.length) return;
+    const r = await S.startCheckout(ids);
+    if (r.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) { toast("Te llevamos al pago seguro…"); location.href = r.url; }
+  }
   function cartCheckout(method) {
     const user = S.user(), items = cartGet().map(cartLine); if (!user || !items.length || S.isStaff(user)) return;
     const tk = document.getElementById("terms-ok"); if (tk && !tk.checked) return toast("Acepta los términos para continuar.");
-    const note = (sessionStorage.getItem("cmp.cartnote") || "").slice(0, 800), refs = []; let total = 0;
+    const note = (sessionStorage.getItem("cmp.cartnote") || "").slice(0, 800), refs = [], oids = []; let total = 0;
     items.forEach((x) => {
       const title = `${x.p.item.title} — ${x.t.title}`, brief = [x.i.brief, note].filter(Boolean).join("\n").slice(0, 1800);
       const o = S.createOrder(user.id, { kind: "service", refId: x.p.item.id, refTitle: x.p.item.title, title, price: x.t.price, brief, payMethod: method, payStatus: "pendiente", recurring: x.t.per === "mes" });
       notify("pedido", { email: user.email, phone: user.phone, first_name: user.name, order_id: o.id, item: title, price: x.t.price, brief, pay_method: method });
-      refs.push(refOf(o)); total += x.t.price;
+      refs.push(refOf(o)); oids.push(o.id); total += x.t.price;
     });
     if (method === "consultar") S.sendMessage(user.id, `Acabo de pedir ${items.length} servicios (${refs.join(", ")}) por ${money(total)}. ¿Qué métodos de pago aceptáis y cómo puedo pagar?`, C.DEMO_MODE);
     cartDone = { method, refs, total }; cartSet([]); try { sessionStorage.removeItem("cmp.cartnote"); } catch (e) {}
     route();
+    if (method === "pasarela") payOnline(oids);
   }
 
   function productView(id, user) {
@@ -790,6 +797,7 @@
       const o = makeOrder(method);
       if (act === "f-ask") S.sendMessage(user.id, `Acabo de pedir «${label}» (ref. ${refOf(o)}). ¿Qué métodos de pago aceptáis y cómo puedo pagar?`, C.DEMO_MODE);
       flow.done = { method, orderId: o.id }; flow.busy = false; saveFlow();
+      if (method === "pasarela") setTimeout(() => payOnline([o.id]), 0);
     } else return;
     saveFlow(); route(true);
     const el = document.querySelector(".fsteps"); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
