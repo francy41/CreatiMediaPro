@@ -634,7 +634,7 @@
     return null;
   }
   let flow = null;
-  const saveFlow = () => { try { if (flow && !flow.done) sessionStorage.setItem("cmp.flow", JSON.stringify({ id: flow.id, tier: flow.tier, brief: flow.brief, due: flow.due, step: flow.step })); else sessionStorage.removeItem("cmp.flow"); } catch (e) {} };
+  const saveFlow = () => { try { if (flow && !flow.done) sessionStorage.setItem("cmp.flow", JSON.stringify({ id: flow.id, tier: flow.tier, brief: flow.brief, due: flow.due, step: flow.step, mode: flow.mode, nets: flow.nets })); else sessionStorage.removeItem("cmp.flow"); } catch (e) {} };
   const nextPath = () => { let n = null; try { n = sessionStorage.getItem("cmp.next"); sessionStorage.removeItem("cmp.next"); } catch (e) {} return n || "panel"; };
   function initFlow(prod) {
     if (flow && flow.id === prod.item.id) return;
@@ -763,6 +763,25 @@
     if (method === "pasarela") payOnline(oids);
   }
 
+  /* Bloque de presentación del servicio de publicación en redes */
+  const MODES = { crear: "Lo creáis vosotros: contenido nuevo para mí", videos: "Os envío mis videos y vosotros los editáis y publicáis", mixto: "Mixto: algunos videos míos y el resto lo creáis vosotros" };
+  function pubShowcase() {
+    const nets = ["Instagram", "Facebook", "TikTok", "YouTube Shorts", "LinkedIn", "X", "Pinterest", "Google Business"];
+    return `<section class="pb">
+      <div class="pb-modes"><div class="pb-mode"><i>🎬</i><h3>Tú nos envías tus videos</h3><p>Grabas lo que pasa en tu negocio con el móvil. Nosotros lo editamos, le ponemos textos, música y título, y lo publicamos.</p></div>
+        <div class="pb-mode alt"><i>✨</i><h3>O lo creamos nosotros</h3><p>Sin enviarnos nada: diseñamos y producimos tu contenido (videos, carruseles, imágenes y textos) y lo publicamos.</p></div></div>
+      <div class="pb-nets">${nets.map((n) => `<span>${n}</span>`).join("")}</div>
+      <h2 class="pb-h">Así lo ves en tu panel</h2>
+      <div class="pb-panel" aria-hidden="true"><div class="pb-top"><b>Resumen del mes</b><small>ejemplo ilustrativo</small></div>
+        <div class="pb-kpis"><div><small>Publicaciones</small><b>12</b></div><div><small>Alcance</small><b>38,4K</b></div><div><small>Interacciones</small><b>2,1K</b></div><div><small>Seguidores</small><b>+312</b></div></div>
+        <div class="pb-chart">${[34, 46, 40, 58, 52, 70, 64, 82, 76, 94].map((h, i) => `<i style="height:${h}%;--i:${i}"></i>`).join("")}</div>
+        <div class="pb-rows"><div><span>📸 Instagram</span><u><i style="width:82%"></i></u><em>82%</em></div><div><span>🎵 TikTok</span><u><i style="width:64%"></i></u><em>64%</em></div><div><span>👍 Facebook</span><u><i style="width:41%"></i></u><em>41%</em></div></div>
+        <p class="muted" style="font-size:.7rem;margin:10px 0 0">Cifras inventadas para mostrar el panel. No son una promesa de resultados.</p></div>
+      ${gxSteps([["📋", "Eliges tu paquete", "8, 12, 16 o un mes completo de publicaciones."], ["🎬", "Nos das el material", "Tus videos o nada: nosotros lo creamos."], ["📲", "Publicamos por ti", "En todas tus redes, con el calendario acordado."], ["📊", "Lo mides en tu panel", "Estadísticas de todas tus redes en un solo sitio."]])}
+      ${gxFaq([["¿Tengo que enviaros contenido?", "No es obligatorio. Puedes enviarnos tus videos o dejar que lo creemos nosotros. También puedes mezclar las dos cosas."], ["¿En qué redes publicáis?", "En las que uses: Instagram, Facebook, TikTok, YouTube, LinkedIn y más. Lo acordamos al empezar."], ["¿Puedo cambiar de paquete?", "Sí. Es mensual y sin permanencia: hablas con nosotros y lo ajustamos."], ["¿Cómo veo los resultados?", "En tu panel, con las estadísticas de tus redes. No prometemos cifras concretas: dependen de tu sector y tu contenido."]])}
+    </section>`;
+  }
+
   function productView(id, user) {
     const prod = getProduct(id); if (!prod) return null;
     initFlow(prod);
@@ -789,7 +808,8 @@
           <span class="tsel">${t.id === flow.tier ? "✓ Seleccionada" : "Elegir esta opción"}</span></button>`).join("")}</div>
         <div class="fnav"><span class="muted">${it.delivery ? "⏱ Entrega: " + esc(it.delivery) : ""}</span><span class="row"><button class="btn lg ghost" data-action="cart-add">🛒 Añadir al carrito</button><button class="btn lg" data-action="f-next">Comprar solo esto →</button></span></div>`;
     } else if (step === 2) {
-      main = `<h2 class="fh">Cuéntanos tu idea</h2><div class="card f">
+      const pubSel = it.id === "publicacion" ? `<div class="pb-sel"><b>¿Quién pone el contenido?</b>${Object.entries(MODES).map(([k, v]) => `<label class="chk"><input type="radio" name="pbmode" data-flow="mode" value="${k}" ${(flow.mode || "crear") === k ? "checked" : ""}> <span>${esc(v)}</span></label>`).join("")}</div><label>¿En qué redes quieres publicar?<input data-flow="nets" maxlength="160" value="${esc(flow.nets || "")}" placeholder="Ej.: Instagram, TikTok y Facebook"></label>` : "";
+      main = `<h2 class="fh">Cuéntanos tu idea</h2><div class="card f">${pubSel}
         <label>¿Qué necesitas? (nombre del proyecto, estilo, referencias…)<textarea data-flow="brief" rows="6" maxlength="1500" placeholder="Ej.: Flyer para la fiesta del sábado en Discoteca Misón, estilo neón, con el logo y la hora…">${esc(flow.brief)}</textarea></label>
         <label>¿Para qué fecha lo necesitas? (opcional)<input type="date" data-flow="due" value="${esc(flow.due)}"></label>
         <p class="muted">No te preocupes si no lo tienes todo claro: podrás ampliar la información por el chat.</p></div>
@@ -811,14 +831,15 @@
     return `<div class="wrap prod"><a class="back" href="#/servicios">← Volver al catálogo</a>
       <div class="pgrid"><section>
         <div class="eyebrow">${esc(it.cat || (prod.kind === "pack" ? "Pack mensual" : ""))}</div><h1>${prod.kind === "pack" ? "Pack " : ""}${esc(it.title)}</h1><p class="sub">${esc(it.tagline)}</p>
-        ${D.samples && D.samples[it.id] && prod.kind !== "pack" ? `<div class="psample card"><div class="eyebrow">Muestra</div>${sampleBlock(it.id)}</div>` : ""}${stepper}<div class="fbody">${main}</div>${done ? "" : crossSell(it.id, "Suele combinarse con")}</section>
+        ${D.samples && D.samples[it.id] && prod.kind !== "pack" ? `<div class="psample card"><div class="eyebrow">Muestra</div>${sampleBlock(it.id)}</div>` : ""}${stepper}<div class="fbody">${main}</div>${it.id === "publicacion" && !done && step === 1 ? pubShowcase() : ""}${done ? "" : crossSell(it.id, "Suele combinarse con")}</section>
         <aside class="pside"><div class="pv" style="--c1:${c1};--c2:${c2}"><div class="poster-art ${it.media && it.media.src ? "has-bg" : ""}">${bgMedia(it.media)}<div class="art-wrap">${art}</div><h3 class="big">${esc(it.title)}</h3></div>
           <div class="pvs"><small>Opción elegida</small><b>${esc(tier.title)}</b><div class="tp">${price(tier)}</div>${it.delivery ? `<small>⏱ Entrega ${esc(it.delivery)}</small>` : ""}</div></div></aside></div></div>`;
   }
 
   function makeOrder(method) {
     const user = S.user(), prod = getProduct(flow.id), tier = prod.tiers.find((t) => t.id === flow.tier) || prod.tiers[0];
-    const brief = [flow.brief.trim(), flow.due ? "Fecha necesaria: " + flow.due : ""].filter(Boolean).join("\n").slice(0, 1800);
+    const pub = prod.item.id === "publicacion" ? ["Contenido: " + (MODES[flow.mode || "crear"]), flow.nets ? "Redes: " + String(flow.nets).trim() : ""].filter(Boolean).join("\n") : "";
+    const brief = [pub, flow.brief.trim(), flow.due ? "Fecha necesaria: " + flow.due : ""].filter(Boolean).join("\n").slice(0, 1800);
     const title = prod.kind === "pack" ? `Pack ${prod.item.title} (mensual)` : `${prod.item.title} — ${tier.title}`;
     const o = S.createOrder(user.id, { kind: prod.kind, refId: prod.item.id, refTitle: prod.item.title, title, price: tier.price, brief, payMethod: method, payStatus: "pendiente", recurring: tier.per === "mes" });
     notify("pedido", { email: user.email, phone: user.phone, first_name: user.name, order_id: o.id, item: title, price: tier.price, brief, pay_method: method });
