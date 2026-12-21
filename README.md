@@ -145,3 +145,13 @@ La web arranca en **claro**; el botón de la luna de la barra superior cambia a 
 - **XSS**: todo texto de usuario se escapa al pintarlo; comprobado con cargas maliciosas en nombre, teléfono, brief y formulario de contacto.
 - **Pendiente para la pasarela de pago**: el precio de cada pedido debe calcularse en el servidor (hoy lo envía el navegador y el equipo comprueba el importe antes de marcar «pagado»). Ver migración `security_hardening_orders_and_grants` (límites de precio y de longitud de textos).
 - Activar en Supabase → Authentication la protección contra contraseñas filtradas.
+
+## Marca blanca y red de afiliados
+
+- **Planes mensuales** (editables por el superadmin en *Red de marcas*): Inicial 99 $, Crece 199 $, Agencia 399 $ e Ilimitado 799 $, con cupos por servicio y máximo de afiliados.
+- Solo las marcas con **plan activo** pueden crear afiliados (dos niveles: marca → afiliado; los afiliados no reclutan).
+- **Reparto de cada venta pagada** de un cliente traído por un afiliado de marca: el afiliado cobra el % fijado por el dueño de la marca, la plataforma el **10 %** (editable por marca) y el resto es del dueño. Ej.: venta de 100 $ con afiliado al 25 % → 25 / 10 / 65. Si el pago se anula, el reparto pasa a *anulada*.
+- Enlace de afiliado de marca: `?r=<marca>&a=<código>`.
+- **Vista de árbol**: el dueño de marca ve sus afiliados (pago pendiente, activar/desactivar, agregar, pagar); el superadmin ve afiliados directos + marcas blancas y los afiliados de cada una.
+- Base de datos: `reseller_plans`, `sub_affiliates`, `reseller_sales`, `plan_invoices` (RLS activo) y funciones `my_network`, `owner_network`, `reseller_*`, `owner_*`.
+- Las cuotas y comisiones se **registran a mano** hasta conectar la pasarela de pago. Revisa el modelo con un abogado.

@@ -19,6 +19,7 @@
   async function resolveBrand() {
     try {
       const q = /[?&]r=([a-z0-9-]{3,30})/i.exec(location.search);
+      const qa = /[?&]a=([A-Za-z0-9]{4,16})/.exec(location.search); if (qa) sessionStorage.setItem("cmp.baff", qa[1].toUpperCase());
       if (q) { sessionStorage.setItem("cmp.brand", q[1].toLowerCase()); history.replaceState(null, "", location.pathname + location.hash); }
       const slug = sessionStorage.getItem("cmp.brand"), host = location.hostname.toLowerCase(), own = OWN_HOSTS.test(host);
       if (!S.brandFor || (own && !slug)) return;
@@ -33,7 +34,7 @@
     document.title = brand.name; C.BRAND = brand.name;
   }
   const logoHtml = () => brand ? `<a class="logo brandlogo" href="#/">${brand.logo ? `<img class="blogo" src="${esc(brand.logo)}" alt="">` : ""}<span class="bname">${esc(brand.name)}</span></a>` : `<a class="logo" href="#/"><img class="lmark" src="assets/favicon.svg" alt="">Creati<b>Media</b><i>Pro</i></a>`;
-  function claimBrand() { if (brand && S.cloud && S.claimReseller) setTimeout(() => { const u = S.user(); if (u && !S.isStaff(u)) S.claimReseller(brand.slug); }, 900); }
+  function claimBrand() { if (brand && S.cloud && S.claimReseller) setTimeout(() => { const u = S.user(); if (u && !S.isStaff(u)) S.claimReseller(brand.slug, sessionStorage.getItem("cmp.baff")); }, 900); }
 
   /* Afiliados: guarda ?ref=CODIGO 30 días y lo reclama cuando el cliente tiene cuenta */
   try { const m = /[?&]ref=([A-Za-z0-9]{4,16})/.exec(location.search); if (m) { localStorage.setItem("cmp.ref", JSON.stringify({ code: m[1].toUpperCase(), ts: Date.now() })); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
@@ -455,7 +456,7 @@
     } else if (tab === "marca") {
       const rs = S.myReseller ? S.myReseller() : null;
       const head = `<div class="ph"><div><h2>Marca blanca</h2><p>Vende nuestros servicios con tu propia marca.</p></div></div>`;
-      if (!S.cloud) body = head + `<div class="card"><p>La marca blanca funciona con el servidor real. En modo demostración no está disponible.</p></div>`;
+      if (!S.cloud) body = head + window.CMP_NET.myView();
       else if (!rs) body = head + `<form class="f card" data-form="res-apply" novalidate style="max-width:560px"><h3>Solicita tu tienda con tu marca</h3><p class="muted">Eliges el nombre de tu marca y una dirección corta. Revisamos tu solicitud y activamos tu tienda. Después podrás poner tu logo, tus colores y tu dominio. <a href="#/revendedores">Ver condiciones</a></p>
           <label>Nombre de tu marca<input name="name" required maxlength="40" placeholder="Ej.: Estudio Luna"></label>
           <label>Dirección corta (solo minúsculas, números y guiones)<input name="slug" required maxlength="30" placeholder="estudio-luna"></label>
@@ -475,6 +476,7 @@
           ${rs.domain ? `<div class="card" style="max-width:620px;margin-top:16px"><h3>Conecta tu dominio</h3><ol class="steps-l"><li>En el proveedor de tu dominio crea un registro <b>CNAME</b> para <code>${esc(rs.domain)}</code> que apunte a <code>cname.vercel-dns.com</code>. (Si usas el dominio principal sin subdominio, crea un registro <b>A</b> a <code>76.76.21.21</code>.)</li><li>Avísanos por el chat: añadimos el dominio y se activa el certificado de seguridad automáticamente.</li></ol><p class="muted">Mientras tanto tu tienda ya funciona con el enlace de vista previa.</p></div>` : ""}
           <div class="two" style="margin-top:16px"><div class="card"><h3>Tus clientes</h3>${rs.customers.length ? rs.customers.map((r) => `<div class="tr2"><span>${esc(r.name)}</span><small>${fdate(Date.parse(r.since))} · ${r.orders} pedido${r.orders === 1 ? "" : "s"}</small></div>`).join("") : '<p class="muted">Aún no tienes clientes en tu tienda.</p>'}</div>
             <div class="card"><h3>Tus ganancias</h3><p class="muted">Cobrado: ${money(paid)}</p>${rs.commissions.length ? rs.commissions.map((c) => `<div class="tr2"><span>${esc(c.title)}</span><small>${money(Number(c.amount))} · ${{ pending: "Pendiente", paid: "Pagada", void: "Anulada" }[c.status]}</small></div>`).join("") : '<p class="muted">Aquí aparecerán cuando tus clientes paguen.</p>'}</div></div>`;
+        if (rs.status === "approved") body += `<div class="netwrap">${window.CMP_NET.myView()}</div>`;
       }
     } else if (tab === "cuenta") {
       body = `<div class="ph"><div><h2>Mi cuenta</h2><p>Tus datos y preferencias.</p></div></div>
@@ -854,6 +856,7 @@
     const act = t.dataset.action;
     if (act === "close" && e.target !== t) return;
     if (act.startsWith("a-")) return window.CMP_ADMIN.click(act, t);
+    if (act.startsWith("n-")) return window.CMP_NET.click(act, t);
     if (act === "buy") openCheckout(t.dataset.kind, t.dataset.id);
     else if (act === "close" || act === "close-btn") closeModal();
     else if (act === "theme") setTheme(theme() === "dark" ? "light" : "dark");
@@ -895,6 +898,7 @@
     btn.disabled = true;
     try {
       if (kind.startsWith("a-")) await window.CMP_ADMIN.submit(kind, f, d, say);
+      else if (kind.startsWith("n-")) await window.CMP_NET.submit(kind, f, d, say);
       else if (kind === "lead") {
         if (d.website) return;
         if (!d.name || !emailOk || !d.phone || !f.consent.checked) return say("Revisa nombre, email, teléfono y el consentimiento.", "err");

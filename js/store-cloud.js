@@ -88,6 +88,8 @@
         if (staff) { const aq = await Promise.all([sb.from("affiliates").select("*"), sb.from("commissions").select("*").order("created_at", { ascending: false }), sb.from("referrals").select("*")]); db.affAll = { affiliates: aq[0].data || [], commissions: aq[1].data || [], referrals: aq[2].data || [] }; }
         else { const ar = await sb.rpc("my_affiliate"); db.aff = ar.data || null; const rr = await sb.rpc("my_reseller"); db.res = rr.data || null; const pq = await Promise.all([sb.from("planner_posts").select("*").order("scheduled_at"), sb.rpc("planner_status")]); db.posts = pq[0].data || []; db.plan = pq[1].data || { limit: 0, used: 0 }; }
         if (staff) { const rq = await Promise.all([sb.from("resellers").select("*"), sb.from("reseller_customers").select("*")]); db.resAll = rq[0].data || []; db.resCust = rq[1].data || []; }
+        db.net = null; db.netOwner = null;
+        if (db.me.role === "owner") { const nr = await sb.rpc("owner_network"); db.netOwner = nr.data || null; } else if (!staff) { const nr = await sb.rpc("my_network"); db.net = nr.data || null; }
         const bkq = await sb.from("bookings").select("*").order("starts_at"); db.bookings = (bkq.data || []).map((b) => ({ id: b.id, hostId: b.host_id, userId: b.user_id, start: b.starts_at, end: b.ends_at, topic: b.topic, status: b.status, room: b.room_url }));
         db.hostNames = {}; { const hp = await sb.rpc("hosts_public"); (hp.data || []).forEach((x) => { db.hostNames[x.id] = x.name; }); }
         if (staff && (db.me.role === "owner" || (db.me.perms || []).includes("agenda"))) { const hq = await sb.rpc("my_host"); db.host = hq.data || null; }
@@ -282,7 +284,21 @@
     myReseller() { return db.res; },
     async applyReseller(slug, name) { const r = await sb.rpc("apply_reseller", { p_slug: slug, p_name: name }); if (r.error) return { ok: false, error: /duplicate|unique/i.test(r.error.message) ? "Ese nombre de tienda ya está en uso." : /reserved/.test(r.error.message) ? "Ese nombre está reservado." : /check|violat/i.test(r.error.message) ? "Usa 3–30 letras minúsculas, números o guiones." : "No se pudo enviar la solicitud." }; await loadAll(); return { ok: true }; },
     async updateBrand(b) { const r = await sb.rpc("update_my_brand", { p_name: b.name, p_logo: b.logo || "", p_c1: b.c1, p_c2: b.c2, p_domain: b.domain || "" }); if (r.error) return { ok: false, error: /check|violat/i.test(r.error.message) ? "Revisa el dominio (ej. tienda.midominio.com) y los colores." : /duplicate|unique/i.test(r.error.message) ? "Ese dominio ya está en uso." : "No se pudo guardar." }; await loadAll(); return { ok: true }; },
-    async claimReseller(slug) { const r = await sb.rpc("claim_reseller_customer", { p_slug: slug }); return !!r.data; },
+    async claimReseller(slug, aff) { const r = await sb.rpc("claim_reseller_customer", { p_slug: slug, p_aff: aff || null }); return !!r.data; },
+    /* ---- red de marca blanca (afiliados de cada marca) ---- */
+    myNetwork() { return db.net; },
+    ownerNetwork() { return db.netOwner; },
+    async _net(fn, args, map) { const r = await sb.rpc(fn, args); if (r.error) { const m = r.error.message || ""; return { ok: false, error: /plan_inactive/.test(m) ? "Tu plan aún no está activo." : /limit/.test(m) ? "Has llegado al máximo de afiliados de tu plan." : /rate/.test(m) ? "Porcentaje no válido: entre tu comisión y la nuestra no puede pasar del 100%." : /forbidden/.test(m) ? "No tienes permiso." : "No se pudo completar." }; } await loadAll(); return { ok: true, data: r.data }; },
+    async addSub(p) { const r = await S._net("reseller_add_sub", { p_name: p.name, p_email: p.email || "", p_phone: p.phone || "", p_rate: p.rate }); if (r.ok) r.code = r.data; return r; },
+    setSub(id, patch) { return S._net("reseller_set_sub", { p_id: id, p_status: patch.status || null, p_rate: patch.rate != null ? patch.rate : null }); },
+    paySub(id) { return S._net("reseller_pay_sub", { p_id: id }); },
+    choosePlan(pid) { return S._net("reseller_choose_plan", { p_plan: pid }); },
+    setDefaultRate(v) { return S._net("reseller_set_default_rate", { p_rate: v }); },
+    ownerSetPlan(rid, o) { return S._net("owner_set_reseller_plan", { p_rid: rid, p_plan: o.plan || null, p_status: o.status || null, p_pct: o.pct != null ? o.pct : null }); },
+    ownerPlanPaid(rid) { return S._net("owner_mark_plan_paid", { p_rid: rid }); },
+    ownerPlatformPaid(rid) { return S._net("owner_mark_platform_paid", { p_rid: rid }); },
+    ownerSavePlan(p) { return S._net("owner_save_plan", { p_id: p.id, p_name: p.name, p_price: p.price, p_limits: p.limits, p_max: p.maxAff, p_active: p.active }); },
+    ownerSetSub(id, status) { return S._net("owner_set_sub", { p_id: id, p_status: status }); },
     async uploadBrandLogo(file) {
       const clean = file.name.replace(/[^\w.\-]+/g, "_").slice(-60), path = `${db.me.id}/${uuid()}-${clean}`;
       const up = await sb.storage.from("brands").upload(path, file, { contentType: file.type, upsert: false });

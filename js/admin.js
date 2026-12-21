@@ -33,7 +33,7 @@
 
   const PAYL = { pendiente: "Sin elegir todavía", transferencia: "Transferencia", consultar: "Quiere que le indiquemos cómo pagar", pasarela: "Compra directa (pasarela pendiente)" };
   const tierRow = (t) => `<div class="tier-row" data-tid="${esc(t.id || "")}"><div class="tr-top"><input class="t-title" placeholder="Nombre (ej. 4 flyers al mes)" value="${esc(t.title || "")}"><input class="t-price" type="number" min="0" step="1" placeholder="Precio" value="${t.price == null ? "" : esc(t.price)}"><select class="t-per"><option value="único" ${t.per !== "mes" ? "selected" : ""}>Pago único</option><option value="mes" ${t.per === "mes" ? "selected" : ""}>Cada mes</option></select><label class="t-hot"><input type="checkbox" class="t-hotc" ${t.hot ? "checked" : ""}> Destacada</label><button type="button" class="btn sm ghost" data-action="a-rmtier">Quitar</button></div><input class="t-desc" placeholder="Descripción corta" value="${esc(t.desc || "")}"><textarea class="t-inc" rows="3" placeholder="Qué incluye (uno por línea)">${esc((t.includes || []).join("\n"))}</textarea></div>`;
-  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["agenda", "📅", "Agenda"], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas"], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["revendedores", "🏷️", "Marca blanca", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
+  const NAV = [["resumen", "📊", "Resumen"], ["pedidos", "📦", "Pedidos"], ["mensajes", "💬", "Chat con clientes"], ["chat", "👥", "Chat del equipo"], ["clientes", "🧑‍💼", "Clientes"], ["agenda", "📅", "Agenda"], ["red", "🌳", "Red de marcas", 1], ["equipo", "🛡️", "Equipo", 1], ["estadisticas", "📈", "Estadísticas"], ["contenido", "🎬", "Contenido y catálogo", 1], ["difusiones", "📣", "Difusiones", 1], ["afiliados", "🤝", "Afiliados", 1], ["revendedores", "🏷️", "Marca blanca", 1], ["ghl", "🔗", "GoHighLevel", 1], ["ajustes", "⚙️", "Ajustes y conexiones", 1]];
 
   function nav(user) {
     return `<header class="nav adm-nav"><div class="wrap in"><a class="logo" href="#/admin"><img class="lmark" src="assets/favicon.svg" alt="">Creati<b>Media</b><i>Pro</i> <span class="bo">Back office</span></a>
@@ -458,7 +458,8 @@
     const owner = user.role === "owner";
     if (["equipo", "contenido", "difusiones", "afiliados", "revendedores", "ghl", "ajustes"].includes(tab) && !owner) tab = "resumen";
     if (TABPERM[tab] && !can(user, TABPERM[tab])) tab = "resumen";
-    const views = { agenda: () => vAgenda(user), revendedores: () => vRevendedores(), afiliados: () => vAfiliados(), difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
+    if (tab === "red" && user.role !== "owner") tab = "resumen";
+    const views = { agenda: () => vAgenda(user), revendedores: () => vRevendedores(), red: () => window.CMP_NET.ownerView(), afiliados: () => vAfiliados(), difusiones: () => vDifusiones(), ghl: () => vGhl(sub), resumen: () => vResumen(user), pedidos: () => vPedidos(user, sub), mensajes: () => vMensajes(user, sub), chat: () => vChat(user, sub), clientes: () => vClientes(user, sub), equipo: vEquipo, estadisticas: vStats, contenido: vContenido, ajustes: vAjustes };
     return shell(tab, (views[tab] || views.resumen)(), user);
   }
   function inviteView() {

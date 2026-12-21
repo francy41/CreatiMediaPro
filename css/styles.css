@@ -825,3 +825,29 @@ h1,h2,h3,.ph h2,.s h2,.shop-h{color:var(--head)}
 #app:focus{outline:none}
 .skip{position:fixed;left:12px;top:-60px;z-index:200;background:#ffc21a;color:#1a0a5e;font-weight:800;padding:10px 16px;border-radius:12px;transition:top .15s}
 .skip:focus{top:10px}
+
+/* ===== Red de marca blanca: árbol, nodos y planes ===== */
+.treecard{overflow:hidden}.tree-h{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:10px}.tree-h h3{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tree{overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch}
+.tree ul{list-style:none;margin:0;padding:0 0 0 26px;position:relative}.tree>ul{padding-left:0}
+.tree ul ul::before{content:"";position:absolute;left:12px;top:0;bottom:18px;border-left:2px solid var(--line)}
+.tree li{position:relative;padding:5px 0 5px 0}.tree ul ul>li::before{content:"";position:absolute;left:-14px;top:26px;width:14px;border-top:2px solid var(--line)}
+.tnode{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;min-width:230px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;cursor:pointer;color:var(--txt);font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.tnode:hover,.tnode:focus-visible{transform:translateY(-1px);border-color:var(--pink);box-shadow:0 6px 18px rgba(106,60,240,.18)}
+.tnode.root{background:linear-gradient(135deg,rgba(106,60,240,.16),rgba(255,61,139,.12));border-color:rgba(106,60,240,.4)}.tnode.group{background:var(--card2)}
+.tnode.dim{opacity:.6}.tnode.add{border-style:dashed;background:transparent;color:var(--mut)}.tnode.add .tav{background:transparent;color:var(--pink);border:2px dashed var(--pink)}
+.tav{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c,#6a3cf0);color:#fff;font-weight:800}
+.tbody{flex:1;min-width:0;display:flex;flex-direction:column}.tbody b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbody small{color:var(--mut);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbadge{font-style:normal;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-block}
+.tbadge.ok{background:rgba(18,184,134,.16);color:#0b8a64}.tbadge.warn{background:rgba(245,166,35,.2);color:#a56500}.tbadge.off{background:rgba(150,135,190,.2);color:#6b5f8c}
+.notice{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.88rem}.notice.warn{border-color:#f5a623}
+.agree .agr-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.split .sbar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--card2);margin:8px 0}.split .sbar span{display:block;height:100%}
+.inline{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}.inline label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;flex:1;min-width:140px}.inline .msg{flex-basis:100%}
+.use{display:grid;grid-template-columns:minmax(90px,1.2fr) 2fr auto;gap:10px;align-items:center;padding:6px 0;font-size:.88rem}.pl-bar{height:10px;background:var(--card2);border-radius:99px;overflow:hidden}.pl-bar i{display:block;height:100%;background:linear-gradient(90deg,#6a3cf0,#ff3d8b)}.pl-bar i.hi{background:#f5a623}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}.plan.on{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,61,139,.2)}
+.plan h4{margin:0}.plan .pp b{font-size:1.7rem}.plan ul{margin:0;padding-left:18px;color:var(--mut);font-size:.84rem;flex:1}
+.netbox{max-width:560px}.dgrid{margin:10px 0}.shop-h{margin:26px 0 12px}.netwrap{margin-top:26px;border-top:1px solid var(--line);padding-top:6px}
+.planedit h4{margin:0 0 8px}.svc-grid.wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+@media(max-width:700px){.agree .agr-grid{grid-template-columns:1fr}.tnode{min-width:0}.tree ul{padding-left:20px}.use{grid-template-columns:1fr auto}.use .pl-bar{grid-column:1/-1;order:3}}
+.stat small{display:block;margin-top:2px;font-size:.74rem}
