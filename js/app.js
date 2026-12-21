@@ -212,6 +212,7 @@
       ["¿Los archivos son míos?", "Te entregamos los archivos finales para tu uso. Las condiciones de uso comercial de cada trabajo se confirman en el presupuesto."]
     ];
     return `
+    <div class="tkr" aria-label="Servicios y precios"><div class="track">${[0, 1].map(() => D.services.map((s) => `<a href="#/producto/${s.id}"><b>${esc(s.title)}</b> <em>desde ${money(s.price)}</em> <i class="up">▲ ${esc(s.delivery)}</i></a>`).join("")).join("")}</div></div>
     <section class="hx"><div class="wrap hx-in">
       <div class="hx-copy">
         <span class="pill live"><i></i> Plataforma de servicios digitales</span>
@@ -239,7 +240,6 @@
       </div>
     </div></section>
 
-    <div class="tkr" aria-label="Servicios y precios"><div class="track">${[0, 1].map(() => D.services.map((s) => `<a href="#/producto/${s.id}"><b>${esc(s.title)}</b> <em>desde ${money(s.price)}</em> <i class="up">▲ ${esc(s.delivery)}</i></a>`).join("")).join("")}</div></div>
 
     <section class="s" id="servicios"><div class="wrap">
       <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
