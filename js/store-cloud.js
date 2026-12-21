@@ -296,6 +296,8 @@
         await sb.rpc("owner_sync_catalog", { p_items: rows });
       } catch (e) {}
     },
+    async getAutomationUrl() { try { const r = await sb.rpc("owner_get_automation_url"); return r.data || ""; } catch (e) { return ""; } },
+    async setAutomationUrl(u) { const r = await sb.rpc("owner_set_automation_url", { p_url: u }); return r.error ? { ok: false, error: /invalid_url/.test(r.error.message) ? "La dirección debe ser https y de GoHighLevel (leadconnectorhq.com)." : "No se pudo guardar." } : { ok: true }; },
     /* ---- cobro con tarjeta (Stripe Checkout) ---- */
     async startCheckout(orderIds) {
       try {

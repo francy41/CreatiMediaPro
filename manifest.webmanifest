@@ -1,0 +1,23 @@
+{
+ "name": "CreatiMediaPro",
+ "short_name": "CreatiMedia",
+ "description": "Diseño, video, música y web para tu negocio",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#1c0a6b",
+ "theme_color": "#1c0a6b",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "assets/favicon.png",
+   "sizes": "256x256",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/logo-solo.png",
+   "sizes": "1024x1024",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

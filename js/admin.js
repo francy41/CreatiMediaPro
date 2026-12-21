@@ -312,7 +312,9 @@
   }
 
   /* ---------- Ajustes y conexiones (superadmin) ---------- */
+  const AUTO = { url: null };
   function vAjustes() {
+    if (S.cloud && AUTO.url === null) { AUTO.url = ""; S.getAutomationUrl().then((u) => { AUTO.url = u; route(true); }); }
     const st = (ok, t) => `<span class="badge ${ok ? "listo" : "recibido"}">${ok ? "Conectado" : t || "Pendiente"}</span>`;
     const demos = S._db().users.some((u) => u.demo);
     return `<div class="ph"><div><h2>Ajustes y conexiones</h2><p>Estado de las integraciones del negocio.</p></div></div>
@@ -323,6 +325,10 @@
         <div class="file"><span class="ic">🗄️</span><div><b>Base de datos y cuentas</b><br><small>${S.cloud ? "Supabase (Fráncfort): cuentas, pedidos, chats y archivos reales." : "Ahora en el navegador (demo). Siguiente paso: servidor real (Supabase)."}</small></div>${S.cloud ? st(true) : st(false, "Demo")}</div>
         <div class="file"><span class="ic">💳</span><div><b>Pasarela de pago</b><br><small>Pendiente de elegir proveedor.</small></div>${st(false)}</div>
       </div>
+      <h3 class="shop-h">⚡ Automatizaciones del servidor → GoHighLevel</h3>
+      ${S.cloud ? `<form class="f card" data-form="a-autourl" novalidate style="max-width:680px"><p class="muted">Pega aquí la URL del <b>Inbound Webhook</b> de un workflow de GHL. El servidor le enviará solo, sin que nadie tenga la web abierta: <code>pedido_en_produccion</code>, <code>pedido_entregado</code>, <code>pedido_pagado</code>, <code>pedido_revision</code>, <code>pago_pendiente</code> (a los 2 días, una vez), <code>marca_blanca_estado</code> y <code>cuota_marca_proxima</code>. Cada evento lleva email, nombre, teléfono, servicio y precio.</p>
+        <label>URL del Inbound Webhook (https://services.leadconnectorhq.com/hooks/…)<input name="url" maxlength="300" placeholder="https://services.leadconnectorhq.com/hooks/..." value="${esc(AUTO.url || "")}"></label>
+        <button class="btn sm" type="submit">Guardar</button><div class="msg" role="status"></div><small style="color:var(--mut)">Déjala vacía para desactivarlas. Solo se aceptan direcciones de GoHighLevel.</small></form>` : '<div class="card"><p>Disponible con el servidor real.</p></div>'}
       <h3 class="shop-h">🏦 Pago por transferencia</h3>
       <form class="f card" data-form="a-payinfo" novalidate style="max-width:560px">${(() => { const i = S.paymentInfo(); return `<label>Titular<input name="holder" value="${esc(i.holder || "")}" maxlength="120"></label><label>Banco<input name="bank" value="${esc(i.bank || "")}" maxlength="120"></label><label>IBAN o número de cuenta<input name="iban" value="${esc(i.iban || "")}" maxlength="60"></label><label>Nota para el cliente (opcional)<textarea name="note" rows="2" maxlength="300">${esc(i.note || "")}</textarea></label>`; })()}
         <button class="btn sm" type="submit">Guardar datos de pago</button><div class="msg"></div><small style="color:var(--mut)">Los verán los clientes cuando elijan pagar por transferencia.</small></form>
@@ -655,6 +661,9 @@
       const r = await S.ghl("config_set", { pipelineId: d.pipelineId || "", stageId: d.pipelineId ? d.stageId || "" : "", autoSync: !!d.autoSync });
       if (!r.ok) return say(r.error || "No se pudo guardar.", "err");
       G.status = null; G.draft = {}; toast("Configuración guardada ✅"); route(true);
+    } else if (kind === "a-autourl") {
+      const r = await S.setAutomationUrl((d.url || "").trim()); if (!r.ok) return say(r.error, "err");
+      AUTO.url = (d.url || "").trim(); toast("Automatizaciones guardadas ✅"); route(true);
     } else if (kind === "a-payinfo") {
       S.setPaymentInfo({ holder: (d.holder || "").trim().slice(0, 120), bank: (d.bank || "").trim().slice(0, 120), iban: (d.iban || "").trim().slice(0, 60), note: (d.note || "").trim().slice(0, 300) });
       toast("Datos de pago guardados ✅"); route(true);
