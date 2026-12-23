@@ -111,7 +111,8 @@
         : `<a class="btn sm ghost" href="#/login">Entrar</a><a class="btn sm" href="#/registro"><span class="dk">Crear cuenta</span><span class="mb">Registro</span></a>`}</div>
     </div></header>`;
   }
-  const footer = () => `<footer><div class="wrap">
+  const waFloat = () => { const n = String(C.WHATSAPP || "").replace(/\D/g, ""); return n.length >= 8 ? `<a class="wafloat" href="https://wa.me/${n}?text=${encodeURIComponent("Hola, quiero información sobre vuestros servicios.")}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><span>💬</span><b>WhatsApp</b></a>` : ""; };
+  const footer = () => waFloat() + `<footer><div class="wrap">
     <div class="fgrid">
       <div>${logoHtml()}<p>${brand ? "Servicios creativos y digitales para tu negocio." : "Estudio digital low cost para negocios, marcas, emprendedores, artistas y eventos."}</p></div>
       <div><b>Servicios</b>${D.services.slice(0, 5).map((x) => `<a href="#/servicios">${esc(x.title)}</a>`).join("")}</div>
@@ -209,6 +210,8 @@
       ["¿Cuánto tardan las entregas?", "Los flyers animados salen desde 24 horas. Música, spots y webs tardan unos días: el plazo aparece en cada servicio y se confirma en tu pedido."],
       ["¿Puedo pedir cambios?", "Sí. Los servicios incluyen rondas de retoques y los packs mensuales los incluyen sin coste extra. El detalle de cada uno se confirma en el presupuesto."],
       ["¿Puedo cancelar mi pack mensual?", "Sí, cuando quieras y sin permanencia."],
+      ["¿Cómo pago?", "Puedes pagar por transferencia o pedirnos que te indiquemos el método. El pago con tarjeta se activará pronto. Cada pedido queda reservado y lo ves en tu panel."],
+      ["¿Trabajáis con cualquier tipo de negocio?", "Sí: tiendas, hostelería, belleza, salud, servicios, artistas, eventos y marcas personales. Adaptamos cada servicio a tu sector."],
       ["¿Los archivos son míos?", "Te entregamos los archivos finales para tu uso. Las condiciones de uso comercial de cada trabajo se confirman en el presupuesto."]
     ];
     return `
@@ -244,6 +247,7 @@
     <section class="s" id="servicios"><div class="wrap">
       <div class="eyebrow">Catálogo</div><h2>Todo lo que tu proyecto necesita</h2>
       <p class="sub">Cada servicio, como un flyer: elige, pide y recíbelo en tu panel.</p>
+      <div class="svsearch"><span aria-hidden="true">🔎</span><input type="search" id="svq" placeholder="Busca un servicio: logo, video, anuncios, web…" aria-label="Buscar servicios" autocomplete="off"><button type="button" class="btn sm ghost" data-action="svq-clear" hidden>Borrar</button></div><div class="svnone" id="svnone" hidden>No encontramos ese servicio. <a href="#/contacto">Cuéntanos qué necesitas</a> y lo preparamos.</div>
       <div class="catf" role="tablist" aria-label="Categorías">${["Todos"].concat([...new Set(D.services.map((x) => x.cat))]).map((c, i) => `<button type="button" class="chip-f ${i ? "" : "on"}" data-action="cat" data-cat="${esc(c)}">${esc(c)} <b>${c === "Todos" ? D.services.length : D.services.filter((x) => x.cat === c).length}</b></button>`).join("")}</div>
       <div class="posters collapsed" id="homeposters">${D.services.map((s, i) => poster(s, false, i >= 8)).join("")}</div>
       <div class="morebar"><button type="button" class="btn white" data-action="more-svc">Ver los ${D.services.length} servicios ↓</button></div>
@@ -301,6 +305,9 @@
         <div class="step reveal"><h3>Descarga</h3><p>Baja tus archivos finales desde tu panel.</p></div>
       </div>
     </div></section>
+
+    <section class="s"><div class="wrap"><div class="eyebrow">Compra con tranquilidad</div><h2>Así trabajamos contigo</h2><div class="trust">
+      ${[["💬", "Chat directo", "Hablas con el equipo desde tu panel, sin intermediarios ni esperas largas."], ["🔁", "Retoques incluidos", "Cada servicio incluye rondas de cambios. El detalle se confirma en tu pedido."], ["📦", "Todo en tu panel", "Pedidos, archivos, estados y facturación en un solo sitio, siempre a mano."], ["🗓️", "Sin permanencia", "Los servicios mensuales se cancelan cuando quieras, sin letra pequeña."], ["🔒", "Tus datos, protegidos", "Cuentas con acceso seguro y tus archivos solo los ves tú."], ["🎥", "Videollamada gratis", "Antes de comprar puedes reservar 20 minutos para contarnos tu idea."]].map(([i, t, d]) => `<div class="tr reveal"><i>${i}</i><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></div></section>
 
     <section class="s" id="faq"><div class="wrap">
       <div class="eyebrow">Dudas</div><h2>Preguntas frecuentes</h2><p class="sub"></p>
@@ -831,6 +838,7 @@
     return `<div class="wrap prod"><a class="back" href="#/servicios">← Volver al catálogo</a>
       <div class="pgrid"><section>
         <div class="eyebrow">${esc(it.cat || (prod.kind === "pack" ? "Pack mensual" : ""))}</div><h1>${prod.kind === "pack" ? "Pack " : ""}${esc(it.title)}</h1><p class="sub">${esc(it.tagline)}</p>
+        <button type="button" class="btn sm ghost shr" data-action="share" data-id="${esc(it.id)}">🔗 Compartir este servicio</button>
         ${D.samples && D.samples[it.id] && prod.kind !== "pack" ? `<div class="psample card"><div class="eyebrow">Muestra</div>${sampleBlock(it.id)}</div>` : ""}${stepper}<div class="fbody">${main}</div>${it.id === "publicacion" && !done && step === 1 ? pubShowcase() : ""}${done ? "" : crossSell(it.id, "Suele combinarse con")}</section>
         <aside class="pside"><div class="pv" style="--c1:${c1};--c2:${c2}"><div class="poster-art ${it.media && it.media.src ? "has-bg" : ""}">${bgMedia(it.media)}<div class="art-wrap">${art}</div><h3 class="big">${esc(it.title)}</h3></div>
           <div class="pvs"><small>Opción elegida</small><b>${esc(tier.title)}</b><div class="tp">${price(tier)}</div>${it.delivery ? `<small>⏱ Entrega ${esc(it.delivery)}</small>` : ""}</div></div></aside></div></div>`;
@@ -910,6 +918,8 @@
     } else if (a === "login" || a === "registro") {
       if (user) { go(S.isStaff(user) ? "admin" : "panel"); return; }
       html = nav(user) + authView(a) + footer();
+    } else if (a && !ANCHORS.includes(a) && a !== "") {
+      html = nav(user) + `<section class="s"><div class="wrap narrow"><div class="empty nf"><div class="nf-n">404</div><h1>Esta página no existe</h1><p class="muted">Puede que el enlace esté mal escrito o que la página haya cambiado.</p><div class="row" style="justify-content:center"><a class="btn lg" href="#/">Ir al inicio</a><a class="btn ghost lg" href="#/servicios">Ver servicios</a></div></div></div></section>` + footer();
     } else {
       html = nav(user) + home() + footer();
     }
@@ -948,6 +958,14 @@
     else if (act === "pl-del") { if (confirm("¿Eliminar esta publicación?")) { S.delPost(t.dataset.id); route(true); } }
     else if (act === "pl-copy") { const p = S.posts().find((x) => x.id === t.dataset.id); if (p && navigator.clipboard) navigator.clipboard.writeText(p.caption + (p.media ? "\n" + p.media : "")).then(() => toast("Texto copiado ✅")); }
     else if (act === "aff-copy") { const l = t.dataset.link; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast("Enlace copiado ✅"), () => { const r = document.createRange(); r.selectNode(document.getElementById("afflink")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selecciona y copia el enlace"); }); }
+    else if (act === "svq-clear") { const q = document.getElementById("svq"); if (q) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); q.focus(); } }
+    else if (act === "share") {
+      const sv = D.services.find((x) => x.id === t.dataset.id) || {}; const url = location.origin + location.pathname + "#/producto/" + t.dataset.id;
+      const data = { title: sv.title || C.BRAND, text: (sv.title || "") + " · " + C.BRAND, url };
+      if (navigator.share) navigator.share(data).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Enlace copiado")).catch(() => toast(url));
+      else toast(url);
+    }
     else if (act === "more-svc") { const hp = document.getElementById("homeposters"); hp && hp.classList.remove("collapsed"); t.parentElement.remove(); }
     else if (act === "cat") { const hp0 = document.getElementById("homeposters"); if (hp0) { hp0.classList.remove("collapsed"); const mb = document.querySelector(".morebar"); mb && mb.remove(); } const c = t.dataset.cat; document.querySelectorAll('[data-action="cat"]').forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll(".posters .poster, .mtable .mkrow").forEach((p) => { p.hidden = !(c === "Todos" || p.dataset.cat === c); }); }
     else if (act === "theme-set") setTheme(t.dataset.theme);
@@ -1050,6 +1068,14 @@
   });
 
   document.addEventListener("input", (e) => { const t = e.target; if (t.dataset && t.dataset.flow === "cartnote") { try { sessionStorage.setItem("cmp.cartnote", t.value); } catch (x) {} return; } if (flow && t.dataset && t.dataset.flow) { flow[t.dataset.flow] = t.value; saveFlow(); } });
+  document.addEventListener("input", (e) => {
+    const q = e.target; if (!q || q.id !== "svq") return;
+    const v = q.value.trim().toLowerCase(), hp = document.getElementById("homeposters");
+    if (hp && v) { hp.classList.remove("collapsed"); const mb = document.querySelector(".morebar"); mb && mb.remove(); }
+    let n = 0; document.querySelectorAll("#homeposters .poster").forEach((p) => { const txt = (p.textContent || "").toLowerCase(); const ok = !v || txt.includes(v); p.style.display = ok ? "" : "none"; if (ok) n++; });
+    const none = document.getElementById("svnone"); if (none) none.hidden = !(v && !n);
+    const cl = document.querySelector('[data-action="svq-clear"]'); if (cl) cl.hidden = !v;
+  });
   document.addEventListener("pointermove", (e) => {
     const p = e.target.closest && e.target.closest(".poster"); if (!p || e.pointerType === "touch") return;
     const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;

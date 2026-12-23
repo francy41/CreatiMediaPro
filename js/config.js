@@ -8,6 +8,9 @@ window.CMP_CONFIG = {
   // Rellénalos antes de operar y haz revisar los textos por un abogado.
   LEGAL: { name: "", id: "", address: "", email: "", country: "", law: "" },
 
+  // WhatsApp del negocio en formato internacional, solo números (ej.: 34600111222). Vacío = sin botón flotante.
+  WHATSAPP: "",
+
   // URL del trigger "Inbound Webhook" de un workflow de GHL.
   // Recibe eventos: lead, registro, pedido. Vacío = no se envía nada.
   WEBHOOK_URL: "",
